@@ -1,0 +1,153 @@
+# Forever.gg
+
+Site de fans en français consacré au **PvE** de **World of Warcraft: Forever** (donjons et raids) :
+
+- **Classes** (9 classes, 27 spécialisations) : équipement BiS en donjon (niveaux 10 à 60) ou en raid, « quels
+  donjons farmer », builds de talents aux niveaux 20 à 60, calculateur partageable, rotations mono-cible et
+  multi-cibles, consommables et enchantements.
+- **Donjons** (23) : boss, butin classé pour ton personnage, chances de tomber, quêtes de donjon, mécaniques
+  relevées dans les journaux de combat.
+- **Raids** (Barrow Deeps, Hyjal Summit, Onyxia) : date d'ouverture, préparation, accès, boss et butin connu.
+
+## Démarrer
+
+Node.js 20 ou plus, aucune dépendance à installer.
+
+```
+npm run update   # télécharge les sources puis génère public/data/
+npm start        # http://localhost:5173
+npm test
+```
+
+Après un patch du jeu, ou après l'ouverture des raids, relance `npm run update` (puis recharge la page).
+
+Le premier lancement télécharge aussi environ 35 Mo de tables du client depuis wago.tools, pour le français. Elles
+sont réutilisées tant que la version du jeu ne change pas.
+
+## Ajouter un build
+
+Compose-le dans le calculateur (onglet « Talents »), copie le « code du build » (même format que
+foreverdb.net et son addon) et ajoute-le dans `builds/<classe>.json` (`warrior`, `mage`, etc.), puis lance
+`npm run build` :
+
+```json
+[
+  { "name": "Givre raid", "code": "500823.…", "summary": "…" }
+]
+```
+
+La spécialisation est déduite de l'arbre le plus rempli (ou précise `"spec": "Frost"`, avec le nom anglais de
+l'arbre), le niveau du nombre de points.
+
+## Mes persos
+
+La page « Mes persos » cherche un personnage (région, mode, nom) sur [armorywowforever.com](https://armorywowforever.com/)
+et calcule ses prochaines améliorations. Le serveur local (`npm start`) lit la fiche publique, dont les données JSON
+sont intégrées à la page : une requête par seconde au plus, réponse gardée dix minutes, jamais l'API du site, que son
+`robots.txt` interdit. Le nom cherché est envoyé à ce site. Si sa page change de forme, la recherche échoue avec un
+message. Les personnages épinglés restent dans le navigateur.
+
+Sans cette recherche, l'onglet « Mon équipement » d'une classe importe les objets par une macro en jeu.
+
+## Guilde
+
+La page « Guilde » partage entre les membres un roster, les métiers de chacun et des demandes de craft. Les données
+sont dans `data/guild.json`, protégées par un code commun (affiché au lancement de `npm start`, ou fixé par `GUILD_CODE` ;
+`GUILD_NAME` donne son nom à la guilde). Par défaut le serveur n'écoute que cet ordinateur : pour la guilde, lance-le avec
+`HOST=0.0.0.0` et transmets le code aux membres. L'identité (« Je suis ») est déclarative : le site repose sur la confiance.
+
+- **Demandes** : filtres « Pour moi », « Mes demandes », « Toutes les ouvertes » et « Terminées ». Une pastille du menu
+  compte les demandes qui attendent le personnage choisi ; la page se met à jour toute seule (30 s).
+- **Boutique** : les objets que les artisans de la guilde peuvent fabriquer, avec filtres, et un bouton pour commander.
+- **Artisans** : métiers et niveaux de chacun, recettes connues (déclarées : le site ne lit pas les recettes en jeu).
+- **Roster** et **Métiers** : ajout par recherche sur l'armurerie, niveaux de métier.
+
+Dans « Mes persos » et « Mon équipement », les améliorations fabricables proposent d'envoyer la demande à l'artisan
+le plus adapté (recette connue d'abord, puis niveau de métier le plus haut).
+
+## La faction
+
+Le bouton « Alliance / Horde », en haut de chaque page, est mémorisé dans le navigateur. Il masque ce qui est
+réservé à l'autre camp : objets, quêtes et marchands, chaîne d'accès au raid, tête d'Onyxia et donjons situés dans
+une capitale ennemie (Gouffre de Ragefeu côté Alliance ; La Prison et The Hall of Thanes côté Horde, même si des
+guides indiquent que la Horde peut atteindre ce dernier en traversant Forgefer). Les 9 classes se jouent dans les
+deux camps.
+
+Ce que ForeverDB n'indique pas est listé dans `scripts/lib/factions.mjs` (capitales, ces donjons, marchands de
+recettes d'enchantement) : relance `npm run build` après l'avoir modifié. Un marchand hors capitale dont le camp est
+inconnu reste affiché des deux côtés.
+
+## Le français
+
+Deux origines, à ne pas confondre :
+
+- **Textes officiels**, tirés des tables du client exportées par [wago.tools](https://wago.tools/) : noms d'objets,
+  de talents et de sorts, descriptions de talents, donjons, boss, zones et enchantements. Beaucoup d'objets absents
+  des tables françaises de Forever prennent leur nom dans WoW Classic Era (même identifiant, même nom anglais). Seul
+  le nom en est repris : statistiques et provenances restent celles de ForeverDB. Quand le nom anglais d'une table ne
+  correspond plus (renommage), le texte reste en anglais.
+- **Traductions faites pour ce site**, non officielles : explications de rotation, titres de builds et textes de raid
+  (`i18n/fr/*.json`), ainsi que les phrases construites sur un modèle, comme les conseils chiffrés et les provenances
+  d'enchantements (`scripts/lib/phrases.mjs`).
+
+Un texte ajouté ou modifié par la source s'affiche en anglais ; `npm run build` le signale et le liste dans
+`data/i18n-missing.json`. Pour une entrée avec une clé (`rotation`, `builds`, `raids`), copie la clé dans un fichier de
+`i18n/fr/` avec sa traduction : `{ "clé": "texte français" }`. Une phrase listée sans clé demande un nouveau modèle
+dans `phrases.mjs`. Relance ensuite `npm run build`.
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `scripts/` | téléchargement (`fetch-sources.mjs`) et conversion PvE (`build-data.mjs`) |
+| `i18n/fr/` | traductions faites pour ce site |
+| `public/lib/` | classement d'équipement et règles des talents |
+| `public/views/` | une page par fichier |
+| `public/data/`, `data/raw/` | fichiers générés ou téléchargés (non versionnés) |
+
+## Sources et licences
+
+| Source | Contenu | Licence |
+|---|---|---|
+| [ForeverDB.net](https://foreverdb.net) (fichiers de données de l'addon) | objets, provenances, poids des stats, arbres de talents, builds, rotations, consommables, enchantements, donjons, raids | GPL-3.0 avec attribution obligatoire |
+| [Talents Forever](https://talentsforever.com/), via [wowforevertalent.com](https://wowforevertalent.com/sources/) | fiches de talents | CC BY 4.0 (hors textes et images du jeu) |
+| [wowforever-helper](https://github.com/alsh0083/wowforever-helper) | quelques variantes de builds | MIT |
+| [wago.tools](https://wago.tools/) (exports CSV des tables du client) | noms et textes officiels en français | textes de Blizzard Entertainment |
+
+**Data from ForeverDB.net (https://foreverdb.net)**
+
+Les descriptions et icônes des talents, les noms et les textes du jeu appartiennent à Blizzard Entertainment : la
+licence CC BY des fiches ne les couvre pas. Les fichiers de `i18n/fr/` traduisent des textes de ForeverDB et de
+wowforever-helper : ils suivent la licence de leur source.
+
+Obligations si le site est mis en ligne :
+
+- garder le crédit ForeverDB visible, avec le lien, et les fichiers de licence servis dans `public/data/` ;
+- le code qui reprend leur calcul de score (`public/lib/gear.js`) et les données dérivées sont sous GPL-3.0 ;
+- les icônes de talents sont chargées depuis wowforevertalent.com : héberge-les toi-même si le trafic grandit.
+
+### Sites volontairement non aspirés
+
+Wowhead interdit les robots d'IA dans son `robots.txt`, Icy Veins refuse la lecture automatisée de ses pages
+(HTTP 403), et le contenu de leurs guides appartient à leurs auteurs. Les dépôts GitHub qui recopient ces guides
+ne sont pas utilisés non plus.
+
+## Limites actuelles
+
+- Cinq des neuf nouveaux donjons de Forever manquent (The Drowned City, Krol'dok Stronghold, Alcaz Prison,
+  Blackmaw Hold, Shaper's Terrace) : ForeverDB n'en publie ni les boss ni le butin.
+- Les objets viennent du client Forever, mais une partie des provenances et des taux de butin vient de WoW Classic
+  (signalée « Classic »). La case « Seulement les objets vus en jeu » écarte les objets non confirmés par des joueurs.
+- Les infobulles montrent les caractéristiques, pas les effets « Équipé » ou « Utiliser ».
+- Le JcJ et le jeu en solo sont volontairement absents.
+- Aucun build propre au raid n'est publié : en raid, le site montre les builds PvE de niveau 60.
+- Barrow Deeps et Hyjal Summit : seuls les noms des boss sont connus avant leur ouverture ; le butin d'Onyxia vient
+  de WoW Classic.
+- Le classement d'équipement est une pondération de statistiques, pas une simulation.
+- Les consommables au-dessus du niveau sont masqués : certains paliers n'en proposent presque aucun. Les tanks et
+  les soigneurs n'ont pas de classement chiffré.
+- La source se contredit parfois entre fiche de rotation et simulateur : le sort concerné est signalé.
+- Pour les recettes d'enchantement vendues par un marchand de l'Alliance, la source ne donne pas d'équivalent Horde.
+- Restent en anglais : environ 12 % des noms d'objets (presque tous des objets absents des tables du client), la
+  description de 9 talents sur 467 (dont deux talents druide renommés, nom compris), les titres de quêtes, les noms
+  de PNJ, ainsi que The Barrow Deeps, Hyjal Summit et leurs boss.
