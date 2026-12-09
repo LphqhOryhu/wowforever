@@ -4,6 +4,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CRAFTS, canCraft, MAX_SKILL, memberId, toCharacter } from '../../public/lib/guild-rules.js';
+import { MODES, REGIONS } from './armory.mjs';
 
 const MAX_BODY = 64 * 1024;
 const MAX_MEMBERS = 300;
@@ -44,6 +45,36 @@ export function setRecipes(state, id, list) {
   }
   member.recipes = [...new Set(list)].sort((a, b) => a - b);
   return member;
+}
+
+const CLASSES = ['warrior', 'paladin', 'hunter', 'rogue', 'priest', 'shaman', 'mage', 'warlock', 'druid'];
+const ITEM_SLOTS = ['HEAD', 'NECK', 'SHOULDER', 'CHEST', 'WAIST', 'LEGS', 'FEET', 'WRIST', 'HANDS', 'FINGER_1',
+  'FINGER_2', 'TRINKET_1', 'TRINKET_2', 'BACK', 'MAIN_HAND', 'OFF_HAND', 'RANGED'];
+const GAME_NAME = /^\p{L}{2,12}$/u;
+
+/**
+ * Personnage déclaré depuis l'import en jeu (l'armurerie bloque les recherches automatiques). Rien ne vient de
+ * l'armurerie : tout est vérifié ici, et marqué « source: game ».
+ */
+export function fromGame(body) {
+  const c = body?.character ?? {};
+  if (!REGIONS.includes(body?.region) || !MODES.includes(body?.mode)) throw fail(400, 'Région ou mode invalide.');
+  const name = String(c.name ?? '').trim();
+  if (!GAME_NAME.test(name)) throw fail(400, 'Nom du personnage absent ou invalide : refais l\'import en jeu.');
+  if (!CLASSES.includes(c.cls)) throw fail(400, 'Classe absente : refais l\'import en jeu avec les quatre lignes.');
+  const level = Number(c.level);
+  if (!Number.isInteger(level) || level < 1 || level > 60) throw fail(400, 'Niveau absent ou invalide.');
+  if (c.side !== 'h' && c.side !== 'a') throw fail(400, 'Faction absente ou invalide.');
+  const items = Array.isArray(c.items) ? c.items : [];
+  if (items.length > ITEM_SLOTS.length
+    || !items.every((i) => Number.isInteger(i?.id) && i.id > 0 && ITEM_SLOTS.includes(i.slot))) {
+    throw fail(400, 'Liste d\'objets invalide.');
+  }
+  return {
+    region: body.region, mode: body.mode, name, cls: c.cls, race: text(c.race, 24, 'Race'), level, side: c.side,
+    guild: null, gearscore: 0, stats: {}, items: items.map(({ id, slot }) => ({ id, slot, name: '' })),
+    fetchedAt: Date.now(), spec: null, source: 'game',
+  };
 }
 
 export function upsertMember(state, character) {
@@ -223,6 +254,17 @@ export function guildHandler({ store, code, lookup, name }) {
       case 'POST /guild/members': {
         const page = await lookup(body.region, body.mode, body.name);
         const saved = upsertMember(state, toCharacter(page, state.members.find((m) => m.id === memberId(page))?.spec));
+        await save();
+        return saved;
+      }
+      case 'POST /guild/members/game': {
+        const character = fromGame(body);
+        const known = state.members.find((m) => m.id === memberId(character));
+        const saved = upsertMember(state, { ...character, spec: known?.spec ?? null });
+        // Les métiers d'artisanat lus en jeu remplacent ceux déclarés, s'il y en a.
+        const crafts = (Array.isArray(body.character.professions) ? body.character.professions : [])
+          .filter((p) => CRAFTS[p?.profession]);
+        if (crafts.length) setProfessions(state, saved.id, crafts);
         await save();
         return saved;
       }

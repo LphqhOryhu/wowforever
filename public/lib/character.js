@@ -7,18 +7,19 @@ import { craftOf } from './guild-rules.js';
 /**
  * Lignes à taper dans le chat en jeu, l'une après l'autre (255 caractères au plus chacune). La dernière met le
  * résultat dans la zone de saisie, prêt à copier :
- * « objets ; statistiques ; niveau ; compétences ; nom ». Les objets sont dans l'ordre des emplacements du jeu
+ * « objets ; statistiques ; niveau ; compétences ; nom ; CLASSE|Faction|Race ». Les objets sont dans l'ordre des emplacements du jeu
  * (1 à 19, 0 pour un emplacement vide) ; les compétences sont « nom=rang » séparées par des virgules.
  */
 export const MACROS = [
-  '/run I={} for i=1,19 do local l=GetInventoryItemLink("player",i) I[i]=l and l:match("item:(%d+)") or 0 end',
+  '/run I={} for i=1,19 do local l=GetInventoryItemLink("player",i) I[i]=l and l:match("item:(%d+)") or 0 end ' +
+    'C=select(2,UnitClass("player")).."|"..UnitFactionGroup("player").."|"..UnitRace("player")',
   // UnitStat rend d'abord la valeur de base, puis la valeur avec l'équipement : on garde la seconde.
   '/run S={} for i=1,5 do local _,v=UnitStat("player",i) S[i]=v end S[6]=GetCritChance() S[7]=GetSpellCritChance(2) ' +
     'local a,b,c=UnitAttackPower("player") S[8]=a+b+c S[9]=GetSpellBonusDamage(2) S[10]=GetSpellBonusHealing()',
   '/run ExpandSkillHeader(0) P={} for i=1,GetNumSkillLines() do local n,h,_,r=GetSkillLineInfo(i) ' +
     'if not h then P[#P+1]=n.."="..r end end',
   '/run local e=ChatFrame1EditBox e:Show() e:SetMaxLetters(0) e:SetText(table.concat(I," ")..";"..' +
-    'table.concat(S,",")..";"..UnitLevel("player")..";"..table.concat(P,",")..";"..UnitName("player")) e:HighlightText()',
+    'table.concat(S,",")..";"..UnitLevel("player")..";"..table.concat(P,",")..";"..UnitName("player")..";"..C) e:HighlightText()',
 ];
 
 // Ordre des valeurs de la deuxième ligne de la macro.
@@ -37,6 +38,14 @@ export const GAME_SLOTS = {
   11: 'finger', 12: 'finger', 13: 'trinket', 14: 'trinket', 15: 'back', 16: 'mh', 17: 'oh', 18: 'ranged',
 };
 
+// Emplacements du jeu -> noms d'emplacement de l'armurerie, pour ranger les objets d'un membre de la guilde.
+const ARMORY_NAMES = {
+  1: 'HEAD', 2: 'NECK', 3: 'SHOULDER', 5: 'CHEST', 6: 'WAIST', 7: 'LEGS', 8: 'FEET', 9: 'WRIST', 10: 'HANDS',
+  11: 'FINGER_1', 12: 'FINGER_2', 13: 'TRINKET_1', 14: 'TRINKET_2', 15: 'BACK', 16: 'MAIN_HAND', 17: 'OFF_HAND',
+  18: 'RANGED',
+};
+const CLASS_TOKENS = ['warrior', 'paladin', 'hunter', 'rogue', 'priest', 'shaman', 'mage', 'warlock', 'druid'];
+
 /**
  * Objets du texte collé : liens « item:123:… », ou numéros. Une liste de 19 numéros (export en jeu) est lue
  * emplacement par emplacement : on rend aussi l'emplacement de chaque objet, sans la chemise ni le tabard.
@@ -44,14 +53,18 @@ export const GAME_SLOTS = {
 export function parseGear(text) {
   text = text.split(';')[0];
   const links = [...text.matchAll(/item:(\d+)/g)].map((m) => Number(m[1]));
-  if (links.length) return { ids: links, placed: null };
+  if (links.length) return { ids: links, placed: null, items: null };
   const numbers = [...text.matchAll(/\d+/g)].map((m) => Number(m[0]));
-  if (numbers.length !== 19) return { ids: numbers.filter((id) => id > 0), placed: null };
+  if (numbers.length !== 19) return { ids: numbers.filter((id) => id > 0), placed: null, items: null };
   const placed = new Map();
+  const items = [];
   numbers.forEach((id, i) => {
-    if (id > 0 && GAME_SLOTS[i + 1]) placed.set(id, { key: GAME_SLOTS[i + 1], name: `Objet ${id}` });
+    if (id > 0 && GAME_SLOTS[i + 1]) {
+      placed.set(id, { key: GAME_SLOTS[i + 1], name: `Objet ${id}` });
+      items.push({ id, slot: ARMORY_NAMES[i + 1] });
+    }
   });
-  return { ids: [...placed.keys()], placed };
+  return { ids: [...placed.keys()], placed, items };
 }
 
 /** Numéros d'objets d'un texte collé (voir parseGear). */
@@ -85,7 +98,7 @@ export const PROFESSION_FR = {
  */
 export function parseExport(text) {
   const parts = text.trim().split(';');
-  const { ids, placed } = parseGear(text);
+  const { ids, placed, items } = parseGear(text);
   const level = Number(parts[2]);
   const professions = [];
   for (const entry of (parts[3] || '').split(',')) {
@@ -97,8 +110,13 @@ export function parseExport(text) {
     }
   }
   const name = (parts[4] || '').trim();
+  const [token, faction, race] = (parts[5] || '').split('|').map((x) => x.trim());
+  const cls = token?.toLowerCase();
   return {
-    ids, placed, stats: parseStats(text),
+    ids, placed, items, stats: parseStats(text),
+    cls: CLASS_TOKENS.includes(cls) ? cls : null,
+    side: faction === 'Horde' ? 'h' : faction === 'Alliance' ? 'a' : null,
+    race: race && race.length <= 24 ? race : null,
     level: Number.isInteger(level) && level >= 1 && level <= 60 ? level : null,
     professions,
     name: /^\p{L}{2,12}$/u.test(name) ? name : null,

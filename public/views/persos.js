@@ -42,7 +42,7 @@ const savePins = (pins) => setState({ pins });
 const link = (c) => `#/persos/${encodeURIComponent(idOf(c))}`;
 const when = (ms) => new Date(ms).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 const summary = (c) => `${c.race} ${CLASS_INFO[c.cls]?.[0] ?? c.cls}, niveau ${c.level} · ${c.side === 'h' ? 'Horde' : 'Alliance'}` +
-  `${c.guild ? ` · <${c.guild}>` : ''} · GearScore ${c.gearscore}`;
+  `${c.guild ? ` · <${c.guild}>` : ''}${c.source === 'game' ? ' · importé en jeu' : ` · GearScore ${c.gearscore}`}`;
 
 function card(c, actions) {
   return h('article', { style: `--class:${CLASS_INFO[c.cls]?.[1] ?? '#fff'}` },

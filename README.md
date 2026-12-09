@@ -131,7 +131,9 @@ sont dans `data/guild.json`, protégées par un code commun (affiché au lanceme
   compte les demandes qui attendent le personnage choisi ; la page se met à jour toute seule (30 s).
 - **Boutique** : les objets que les artisans de la guilde peuvent fabriquer, avec filtres, et un bouton pour commander.
 - **Artisans** : métiers et niveaux de chacun, recettes connues (déclarées : le site ne lit pas les recettes en jeu).
-- **Roster** et **Métiers** : ajout par recherche sur l'armurerie, niveaux de métier.
+- **Roster** et **Métiers** : ajout **depuis le jeu** (le texte des quatre lignes de la macro : nom, classe, race,
+  faction, niveau, équipement et métiers d'artisanat, vérifiés par le serveur et marqués « importé en jeu » ; on
+  actualise en refaisant l'import), ou par recherche sur l'armurerie quand elle répond ; niveaux de métier.
 
 Dans « Mes persos » et « Mon équipement », les améliorations fabricables proposent d'envoyer la demande à l'artisan
 le plus adapté (recette connue d'abord, puis niveau de métier le plus haut).

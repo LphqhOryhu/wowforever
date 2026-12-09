@@ -35,6 +35,9 @@ function GetNumSkillLines() return expanded and #skills or 3 end
 function GetSkillLineInfo(i) local s = skills[i] return s[1], s[2], true, s[4] end
 function UnitLevel() return 29 end
 function UnitName() return "Ragnarok" end
+function UnitClass() return "Druide", "DRUID", 11 end
+function UnitFactionGroup() return "Horde", "Horde" end
+function UnitRace() return "Tauren", "Tauren" end
 local out
 ChatFrame1EditBox = { Show=function() end, SetMaxLetters=function() end, HighlightText=function() end,
   SetText=function(self, t) out = t end }
@@ -51,6 +54,10 @@ test('macro d\'import : exécutée par Lua 5.1, lue par parseExport', { skip: !l
   assert.deepEqual(got.stats, [41, 42, 43, 44, 45, 5.25, 3.5, 120, 0, 0]);
   assert.equal(got.level, 29);
   assert.equal(got.name, 'Ragnarok');
+  assert.equal(got.cls, 'druid');
+  assert.equal(got.side, 'h');
+  assert.equal(got.race, 'Tauren');
+  assert.deepEqual(got.items.find((i) => i.id === 12989), { id: 12989, slot: 'MAIN_HAND' });
   assert.deepEqual(got.professions, [
     { profession: 'Leatherworking', skill: 150 }, { profession: 'Skinning', skill: 140 }, { profession: 'Cooking', skill: 75 },
   ]);

@@ -1,5 +1,6 @@
 // Page Guilde : demandes de craft, roster (ajout par recherche) et métiers des artisans.
-import { addMember, call, guild, loadGuild, myMember, setGuild } from '../guild.js';
+import { addMember, addMemberFromGame, call, guild, loadGuild, myMember, setGuild } from '../guild.js';
+import { MACROS, parseExport } from '../lib/character.js';
 import { CRAFTS, canCraft, MAX_SKILL, ticketsForMe } from '../lib/guild-rules.js';
 import { CLASS_INFO, h, itemUrl, label, load, select } from '../ui.js';
 import { characterLink, showCharacter } from './persos.js';
@@ -14,6 +15,7 @@ const FILTERS = [['moi', 'Pour moi'], ['miennes', 'Mes demandes'], ['ouvertes', 
 let filter = 'moi';
 let filterCraft = '';
 let search = { region: 'us', mode: 'normal', name: '' };
+let gameText = '';
 let confirming = '';
 let notice = '';
 
@@ -137,18 +139,63 @@ function rosterTab(render) {
     h('input', { type: 'text', required: true, maxlength: 24, value: search.name, autocomplete: 'off', oninput: (e) => (search.name = e.target.value) })),
   h('button', { class: 'build', type: 'submit' }, 'Chercher et ajouter'));
 
+  // Ajout depuis l'import en jeu : l'armurerie bloque souvent les recherches automatiques.
+  const gameOut = h('p', { class: 'muted' });
+  const box = h('textarea', {
+    rows: 3, 'aria-label': 'Texte de l\'import en jeu', placeholder: 'Colle ici le texte donné par les quatre lignes',
+    oninput: (e) => (gameText = e.target.value),
+  });
+  box.value = gameText;
+  const gameForm = h('div', {},
+    h('ol', {},
+      h('li', {}, 'En jeu, colle ces quatre lignes dans le chat, une à la fois, avec Entrée après chacune.',
+        MACROS.map((line) => h('div', {}, h('code', {}, line), ' ',
+          h('button', { class: 'build', onclick: () => navigator.clipboard?.writeText(line) }, 'Copier')))),
+      h('li', {}, 'Copie le texte qui apparaît dans la zone de saisie (Ctrl+A, Ctrl+C) et colle-le ci-dessous.')),
+    box,
+    h('div', { class: 'controls' },
+      select('Région', search.region, REGIONS, (v) => (search.region = v)),
+      select('Mode', search.mode, MODES, (v) => (search.mode = v)),
+      h('button', {
+        class: 'build',
+        onclick: async () => {
+          const got = parseExport(gameText);
+          gameOut.className = 'muted';
+          gameOut.textContent = 'Ajout en cours…';
+          try {
+            const member = await addMemberFromGame(search.region, search.mode, got);
+            notice = `${member.name} ajouté à la guilde depuis le jeu.`;
+            gameText = '';
+            render();
+          } catch (err) {
+            gameOut.className = 'warn';
+            gameOut.textContent = err.message;
+          }
+        },
+      }, 'Ajouter depuis le jeu')),
+    gameOut);
+
   const members = [...guild.state.members].sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
   return [
-    h('p', { class: 'muted' }, 'La recherche lit la fiche publique du personnage sur armorywowforever.com : son nom est envoyé à ce site.'),
-    form, out,
+    h('h3', {}, 'Ajouter depuis le jeu'),
+    h('p', { class: 'muted' }, 'Le plus sûr : nom, classe, niveau, équipement et métiers lus en jeu. Les métiers ' +
+      'd\'artisanat sont repris dans la fiche de guilde. Pour actualiser un personnage, refais simplement l\'import.'),
+    gameForm,
+    h('details', {},
+      h('summary', {}, 'Chercher sur l\'armurerie'),
+      h('p', { class: 'muted' }, 'La recherche lit la fiche publique du personnage sur armorywowforever.com : son nom ' +
+        'est envoyé à ce site. Ce site bloque souvent les recherches automatiques (protection anti-robot).'),
+      form, out),
     notice && h('p', { class: 'new' }, notice),
     h('div', { class: 'class-grid' }, members.map((m) => h('article', { style: `--class:${CLASS_INFO[m.cls]?.[1] ?? '#fff'}` },
       h('h3', {}, h('a', { href: characterLink(m), onclick: () => showCharacter(m) }, m.name)),
-      h('p', { class: 'muted' }, `${m.race} ${CLASS_INFO[m.cls]?.[0] ?? m.cls}, niveau ${m.level} · ${m.side === 'h' ? 'Horde' : 'Alliance'} · GearScore ${m.gearscore}`),
+      h('p', { class: 'muted' }, `${m.race} ${CLASS_INFO[m.cls]?.[0] ?? m.cls}, niveau ${m.level} · ${m.side === 'h' ? 'Horde' : 'Alliance'}` +
+        (m.source === 'game' ? ' · importé en jeu' : ` · GearScore ${m.gearscore}`)),
       h('p', { class: 'muted' }, professions(m)),
       h('p', {},
         h('a', { class: 'chip', href: characterLink(m), onclick: () => showCharacter(m) }, 'Ses améliorations'),
-        h('button', {
+        // Un personnage importé en jeu s'actualise en refaisant l'import ; les autres, par l'armurerie.
+        m.source !== 'game' && [h('button', {
           class: 'build',
           onclick: async () => {
             try {
@@ -159,7 +206,7 @@ function rosterTab(render) {
             }
             render();
           },
-        }, 'Actualiser'), ' ',
+        }, 'Actualiser'), ' '],
         h('button', {
           class: 'build',
           onclick: async () => {

@@ -138,6 +138,22 @@ test('guilde : le serveur exige le code et garde les données dans le fichier', 
     assert.equal((await call('/guild/professions', { id: member.id, professions: [{ profession: 'Blacksmithing', skill: 300 }] }))[0], 200);
     assert.equal((await call('/guild/professions', { id: member.id, professions: [{ profession: 'x', skill: 3 }] }))[0], 400);
     assert.deepEqual((await call('/guild/recipes', { id: member.id, recipes: [9, 4] }))[1].recipes, [4, 9]);
+    // Ajout depuis l'import en jeu : données vérifiées, métiers d'artisanat repris.
+    const game = {
+      name: 'Ragnarok', cls: 'druid', race: 'Tauren', level: 29, side: 'h',
+      items: [{ id: 12989, slot: 'MAIN_HAND' }],
+      professions: [{ profession: 'Leatherworking', skill: 150 }, { profession: 'Skinning', skill: 140 }],
+    };
+    const [okStatus, added] = await call('/guild/members/game', { region: 'eu', mode: 'normal', character: game });
+    assert.equal(okStatus, 200);
+    assert.equal(added.id, 'eu~normal~Ragnarok');
+    assert.equal(added.source, 'game');
+    const [, after] = await call('/guild/state');
+    assert.deepEqual(after.members.find((m) => m.id === added.id).professions, [{ profession: 'Leatherworking', skill: 150 }]);
+    for (const bad of [{ ...game, cls: 'x' }, { ...game, level: 70 }, { ...game, name: 'a<b' }, { ...game, items: [{ id: 1, slot: 'SHIRT' }] }]) {
+      assert.equal((await call('/guild/members/game', { region: 'eu', mode: 'normal', character: bad }))[0], 400);
+    }
+    assert.equal((await call('/guild/members/game', { region: 'xx', mode: 'normal', character: game }))[0], 400);
     assert.equal((await call('/guild/recipes', { id: member.id, recipes: ['x'] }))[0], 400);
     const item = { id: 1, name: 'Sword', profession: 'Blacksmithing', skill: 200 };
     const [, ticket] = await call('/guild/tickets', { requester: member.id, item });

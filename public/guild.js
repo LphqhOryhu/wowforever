@@ -55,6 +55,22 @@ export async function loadGuild(force = false) {
 
 export const myMember = () => guild.state?.members.find((m) => m.id === guild.me);
 
+/** Ajoute (ou actualise) un personnage à partir de l'import en jeu (parseExport). */
+export async function addMemberFromGame(region, mode, got) {
+  if (!got.ids.length || !got.name) {
+    throw new Error('Texte incomplet : colle le texte donné par les quatre lignes de la macro.');
+  }
+  const member = await call('/guild/members/game', {
+    region, mode,
+    character: {
+      name: got.name, cls: got.cls, race: got.race || '', level: got.level, side: got.side,
+      items: got.items || [], professions: got.professions,
+    },
+  });
+  await loadGuild(true);
+  return member;
+}
+
 /** Ajoute (ou actualise) un personnage : la région choisie d'abord, puis l'autre. */
 export async function addMember({ region, mode, name }) {
   let first;

@@ -46,6 +46,9 @@ function profileView(slug, render) {
         },
       }, `Mettre à jour les métiers de ${member.name} dans la guilde`),
       h('small', {}, ` (${professionsText(crafts)})`)),
+    guild.state && profile.name && !member && h('p', { class: 'muted' },
+      `${profile.name} n'est pas dans la guilde : pour l'ajouter, colle le même texte dans Guilde › Roster › ` +
+      '« Ajouter depuis le jeu ».'),
     notice && h('p', { class: 'muted' }, notice));
 }
 
