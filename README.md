@@ -83,8 +83,10 @@ statistiques suffisent à les classer, et la note reste une pondération de stat
 Pour le **druide tank** (Combat farouche), un **simulateur** suit le bilan, sur les seules statistiques des objets,
 personnage nu (sans talent, forme, sort, buff, enchantement ni effet « Équipé ») :
 
-- un **indice tank sur 100** qui combine temps de survie (35 %), menace (30 %), dégâts évités (15 %), points de vie
-  (15 %) et régénération (5 %), poids réglables. Chaque composante est rapportée au maximum atteignable sur elle seule ;
+- un **indice tank sur 100** qui combine temps de survie (30 %), dégâts infligés à l'attaque automatique (30 %, qui
+  valent la menace sans forme), dégâts subis au total par seconde (20 %, après évitement, armure et régénération),
+  points de vie (15 %) et régénération (5 %), poids réglables. Chaque composante est rapportée au meilleur atteignable
+  sur elle seule (le minimum pour les dégâts subis) ;
   100 correspond au meilleur équipement accessible selon l'indice, cherché emplacement par emplacement ;
 - l'**ennemi** choisi (normal de ton niveau, élite +2, boss de raid 63) fixe la réduction par l'armure, ce qu'il évite
   de tes attaques et ses dégâts bruts par seconde (estimés, modifiables) pour le **temps de survie** sans soin ;

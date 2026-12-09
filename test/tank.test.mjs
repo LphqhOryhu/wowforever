@@ -58,14 +58,20 @@ test('tank : menace, temps de survie et régénération face à un ennemi plus f
   near(same.ap, 100);
   // Même niveau : raté 5 % − 3 % de toucher, esquive et parade 5 % − 4 × 0,25 % d'expertise.
   near(same.landed, 100 - 2 - 4 - 4);
-  near(same.threat, 100 * 0.9);
+  near(same.dealt, (100 / 14) * 0.9);
+  near(same.incoming, 18);
   near(same.regen, 10);
   // Aucun évitement ni armure : 20 dégâts/s, moins 2 PV/s de régénération.
   near(same.survival, 1000 / 18);
   // Boss trois niveaux au-dessus : il touche plus et rate moins nos attaques.
   const boss = kpis(gear, { attackerLevel: 33, playerLevel: 30, base: { hp: 500, ap: 60 }, dps: 20 });
   near(boss.landed, 100 - 5 - 5.5 - 13);
-  assert.ok(boss.threat < same.threat);
+  assert.ok(boss.dealt < same.dealt);
+  // Une arme ajoute son DPS ; une arme à distance ne compte pas.
+  const armed = kpis([...gear, { inv: 17, dps: 10, stats: {} }, { inv: 15, dps: 50, stats: {} }],
+    { attackerLevel: 30, playerLevel: 30, base: { hp: 500, ap: 60 }, dps: 20 });
+  near(armed.weaponDps, 10);
+  near(armed.dealt, (10 + 100 / 14) * 0.9);
 });
 
 test('indice tank : l\'équipement idéal vaut 100 et respecte paires et armes', async () => {
@@ -92,4 +98,12 @@ test('indice tank : l\'équipement idéal vaut 100 et respecte paires et armes',
   const index = tankIndex(choices, worn, options, weights);
   near(index.scoreOf(Object.values(index.ideal.gear).flat()), 100);
   assert.ok(index.score < 100 && index.score > 0);
+});
+
+test('indice tank : les dégâts subis comptent à l\'envers (le minimum vaut 1)', async () => {
+  const { componentRatio } = await import('../public/lib/tank.js');
+  near(componentRatio('incoming', { incoming: 20 }, 10), 0.5);
+  near(componentRatio('incoming', { incoming: 10 }, 10), 1);
+  near(componentRatio('dealt', { dealt: 5 }, 10), 0.5);
+  assert.equal(componentRatio('dealt', { dealt: 5 }, 0), null);
 });

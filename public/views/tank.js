@@ -1,7 +1,7 @@
 // Simulateur tank du druide : indice tank sur 100, KPI de l'équipement porté, équipement idéal selon l'indice et
 // variation de chaque KPI objet par objet. Statistiques des objets seules, personnage nu.
 import { rankSlot, SLOTS } from '../lib/gear.js';
-import { COMPONENTS, defaultBase, enemyDps, KPIS, tankIndex, tankKpis } from '../lib/tank.js';
+import { componentRatio, COMPONENTS, defaultBase, enemyDps, KPIS, tankIndex, tankKpis } from '../lib/tank.js';
 import { setState, state } from '../state.js';
 import { h, itemLink, label, select, sortedSources, sourceTag } from '../ui.js';
 import { assign, parseIds } from '../lib/character.js';
@@ -25,6 +25,10 @@ const tone = (key, delta) => {
   const [, , , digits, sense] = kpiInfo(key);
   if (Math.abs(delta) < 0.5 * 10 ** -digits) return 'muted';
   return delta * sense > 0 ? 'new' : 'warn';
+};
+const ratioText = (key, kpis, maxima) => {
+  const r = componentRatio(key, kpis, maxima[key]);
+  return r === null ? '—' : `${Math.round(100 * r)}/100`;
 };
 const grade = (pct) => (pct >= 90 ? 'good' : pct >= 60 ? 'mid' : 'low');
 
@@ -110,7 +114,7 @@ function testView({ data, choices, worn, ideal, index, kpiOptions, test, save })
             h('b', { class: tone('index', index.scoreOf(items) - index.score) },
               fmtKpi('index', index.scoreOf(items) - index.score, true))),
           h('p', {}, COMPONENTS.flatMap(([k, name], i) => [i > 0 && ' · ', `${name} : `,
-            h('b', {}, index.maxima[k] > 0 ? `${Math.round((100 * tested[k]) / index.maxima[k])}/100` : '—')])))),
+            h('b', {}, ratioText(k, tested, index.maxima))])))),
       h('div', { class: 'table-wrap' }, h('table', { class: 'deltas' },
         h('thead', {}, h('tr', {}, h('th', {}, 'Indicateur'), h('th', {}, 'Mon équipement'),
           h('th', {}, 'Équipement testé'), h('th', {}, 'Écart'))),
@@ -131,6 +135,8 @@ let cache = { key: null };
 export function tankView({ data, spec, slots, options, redraw }) {
   const weights0 = Object.fromEntries(COMPONENTS.map(([key, , w]) => [key, w]));
   const settings = { attacker: 'elite', sort: 'index', slot: 'chest', base: {}, ...state.tank };
+  // Un tri sur un indicateur qui n'existe plus revient à l'indice.
+  if (!KPIS.some(([k]) => k === settings.sort)) settings.sort = 'index';
   const weights = { ...weights0, ...settings.weights };
   const save = (patch) => {
     setState({ tank: { ...settings, ...patch } });
@@ -181,7 +187,7 @@ export function tankView({ data, spec, slots, options, redraw }) {
     .sort((a, b) => sense * (b.delta[settings.sort] - a.delta[settings.sort]))
     .slice(0, 12);
   const columns = [['index', 'Indice'], ...KPIS.filter(([k]) =>
-    ['survival', 'threat', 'hp', 'taken', 'avoidance', 'armor', 'regen'].includes(k)).map(([k, n]) => [k, n])];
+    ['survival', 'dealt', 'incoming', 'hp', 'taken', 'avoidance', 'armor', 'regen'].includes(k)).map(([k, n]) => [k, n])];
 
   const number = (label, value, placeholder, onchange) => h('label', {}, h('span', {}, label),
     h('input', { type: 'number', min: 0, step: 'any', value: value ?? '', placeholder, onchange: (e) => onchange(Number(e.target.value) || 0) }));
@@ -205,7 +211,7 @@ export function tankView({ data, spec, slots, options, redraw }) {
           '« Utiliser ». Formules de WoW Classic, non confirmées sur Forever.'),
         h('p', {}, COMPONENTS.flatMap(([k, name], i) => [i > 0 && ' · ',
           `${name} ${Math.round((100 * (weights[k] || 0)) / total)} % : `,
-          h('b', {}, index.maxima[k] > 0 ? `${Math.round((100 * now[k]) / index.maxima[k])}/100` : '—')])))),
+          h('b', {}, ratioText(k, now, index.maxima))])))),
     h('div', { class: 'controls' },
       select('Ennemi', settings.attacker, ENEMIES, (v) => save({ attacker: v, dps: 0 })),
       number(`Ses dégâts bruts / s (niveau ${enemyLevel})`, settings.dps || undefined, String(Math.round(dps)),

@@ -25,6 +25,9 @@ const STAT = {
 const ENEMY_MISS = [5, 5.5, 6, 8];
 const ENEMY_DODGE = [5, 5.5, 6, 6.5];
 const ENEMY_PARRY = [5, 5.5, 6, 14];
+// Emplacements d'objet (inv) des armes de corps à corps : une main, main droite, deux mains. Le druide ne se bat
+// pas à deux armes : seule l'arme de la main droite (ou à deux mains) frappe.
+const MELEE_INV = new Set([13, 17, 21]);
 const at = (table, diff) => table[Math.min(diff, 3)] + Math.max(0, diff - 3) * 2;
 
 /**
@@ -66,6 +69,8 @@ export function totals(items, base = {}) {
     }
     t.armor += item.armor || 0;
   }
+  // Dégâts par seconde de l'arme de corps à corps (0 à mains nues).
+  t.weaponDps = Math.max(0, ...items.filter((i) => i && MELEE_INV.has(i.inv)).map((i) => i.dps || 0));
   t.hp += t.stamina * CONVERSION.stamina;
   return t;
 }
@@ -93,6 +98,9 @@ export function tankKpis(items, { attackerLevel, playerLevel = attackerLevel, ba
   const taken = 100 * (1 - avoidance / 100) * (1 - reduction);
   // Dégâts qui nous atteignent chaque seconde, moins ce que l'on régénère.
   const incoming = Math.max(0.01, dps * (taken / 100) - t.regen / 5);
+  // Attaque automatique, sans forme : (DPS de l'arme + PA / 14) × attaques qui touchent × (1 + critique).
+  // Sans forme ni technique, la menace d'un coup est égale à ses dégâts.
+  const dealt = (t.weaponDps + ap / 14) * (landed / 100) * (1 + crit / 100);
   return {
     hp: t.hp,
     armor: t.armor,
@@ -109,22 +117,25 @@ export function tankKpis(items, { attackerLevel, playerLevel = attackerLevel, ba
     regen: t.regen,
     // Secondes avant de mourir, seul face à l'ennemi, sans soin.
     survival: dps > 0 ? t.hp / incoming : 0,
+    // Dégâts reçus par seconde au total : après évitement et armure, moins la régénération.
+    incoming,
     ap,
     hit,
     crit,
     expertise,
     landed,
-    // Indicateur de menace : puissance d'attaque × part des attaques qui touchent × bonus des critiques.
-    threat: (ap * landed / 100) * (1 + crit / 100),
+    weaponDps: t.weaponDps,
+    dealt,
   };
 }
 
 // Ordre d'affichage, nom, unité, nombre de décimales et sens (+1 : plus c'est haut mieux c'est).
 export const KPIS = [
   ['survival', 'Temps de survie', ' s', 1, 1, 'Secondes seul face à l\'ennemi choisi, sans soin : PV / (dégâts reçus − régénération)'],
-  ['threat', 'Menace', '', 0, 1, 'Puissance d\'attaque × attaques qui touchent × (1 + critique)'],
+  ['dealt', 'Dégâts infligés', ' /s', 1, 1, 'Attaque automatique seule : (DPS de l\'arme + PA / 14) × attaques qui touchent × (1 + critique). Sans forme, la menace est égale aux dégâts'],
+  ['incoming', 'Dégâts subis', ' /s', 1, -1, 'Dégâts de l\'ennemi choisi qui t\'atteignent chaque seconde, après évitement et armure, moins la régénération'],
   ['ehp', 'Vie effective', '', 0, 1, 'PV / (1 − réduction de l\'armure)'],
-  ['taken', 'Dégâts subis', ' %', 1, -1, 'Part de 100 dégâts bruts qui passe l\'évitement puis l\'armure'],
+  ['taken', 'Part des dégâts subie', ' %', 1, -1, 'Part de 100 dégâts bruts qui passe l\'évitement puis l\'armure'],
   ['avoidance', 'Évitement', ' %', 2, 1, 'Esquive + raté'],
   ['reduction', 'Réduction par l\'armure', ' %', 1, 1, 'Formule de Classic, selon le niveau de l\'attaquant'],
   ['hp', 'Points de vie', '', 0, 1, '10 par point d\'endurance'],
@@ -135,6 +146,7 @@ export const KPIS = [
   ['hit', 'Toucher', ' %', 2, 1, 'Score de toucher / 10'],
   ['crit', 'Critique', ' %', 2, 1, 'Agilité / 20 + score de critique / 14'],
   ['expertise', 'Expertise', '', 1, 1, 'Score d\'expertise / 2,5'],
+  ['weaponDps', 'DPS de l\'arme', '', 1, 1, 'Dégâts par seconde de l\'arme de corps à corps, 0 à mains nues'],
   ['landed', 'Attaques qui touchent', ' %', 1, 1, 'Raté, esquive et parade de l\'ennemi de face, réduits par le toucher et l\'expertise'],
   ['regen', 'Régénération', ' PV/5 s', 0, 1, 'Points de vie rendus toutes les 5 s par les objets'],
 ];
@@ -150,19 +162,33 @@ export function kpiDelta(items, from, to, options) {
 
 // ---------------------------------------------------------------- indice tank
 
-/** Composantes de l'indice, poids par défaut (en %) et KPI qui les mesure. */
+/**
+ * Composantes de l'indice : KPI, nom, poids par défaut (en %) et sens (+1 : plus c'est haut mieux c'est ;
+ * -1 : plus c'est bas mieux c'est).
+ */
 export const COMPONENTS = [
-  ['survival', 'Temps de survie', 35],
-  ['threat', 'Menace', 30],
-  ['mitigation', 'Dégâts évités', 15],
-  ['hp', 'Points de vie', 15],
-  ['regen', 'Régénération', 5],
+  ['survival', 'Temps de survie', 30, 1],
+  ['dealt', 'Dégâts infligés (menace)', 30, 1],
+  ['incoming', 'Dégâts subis', 20, -1],
+  ['hp', 'Points de vie', 15, 1],
+  ['regen', 'Régénération', 5, 1],
 ];
+const senseOf = (key) => COMPONENTS.find((c) => c[0] === key)?.[3] ?? 1;
 
-/** Valeur brute de l'indice : somme pondérée des KPI, chacun rapporté à son maximum atteignable. */
+/**
+ * Part (1 = le meilleur atteignable) d'une composante. best : le meilleur atteignable sur cette composante seule,
+ * le maximum ou, pour les dégâts subis, le minimum. null si la composante ne se mesure pas.
+ */
+export function componentRatio(key, kpis, best) {
+  if (senseOf(key) > 0) return best > 0 ? kpis[key] / best : null;
+  if (!(best > 0)) return null;
+  return best / Math.max(kpis[key], 0.01);
+}
+
+/** Valeur brute de l'indice : somme pondérée des composantes, chacune rapportée au meilleur atteignable. */
 export function indexValue(kpis, weights, maxima) {
   let total = 0;
-  for (const [key] of COMPONENTS) if (maxima[key] > 0) total += (weights[key] || 0) * (kpis[key] / maxima[key]);
+  for (const [key] of COMPONENTS) total += (weights[key] || 0) * (componentRatio(key, kpis, maxima[key]) ?? 0);
   return total;
 }
 
@@ -228,8 +254,8 @@ export function tankIndex(choices, worn, kpiOptions, weights) {
   const kpisOf = (items) => tankKpis(items, kpiOptions);
   const empty = Object.fromEntries(Object.keys(choices).map((k) => [k, []]));
   const maxima = {};
-  for (const [key] of COMPONENTS) {
-    maxima[key] = optimizeWeapons(choices, empty, (items) => kpisOf(items)[key], 2).value;
+  for (const [key, , , sense] of COMPONENTS) {
+    maxima[key] = sense * optimizeWeapons(choices, empty, (items) => sense * kpisOf(items)[key], 2).value;
   }
   const value = (items) => indexValue(kpisOf(items), weights, maxima);
   const ideal = optimizeWeapons(choices, worn, value, 3);
