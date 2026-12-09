@@ -1,5 +1,5 @@
 // Mon équipement : import des objets portés, puis les prochains objets à aller chercher, avec leur gain en %.
-import { assign, gearReport, MACROS, parseExport, PROFESSION_FR, shoppingList, STAT_LABELS, upgradePlan } from '../lib/character.js';
+import { assign, gearReport, parseExport, PROFESSION_FR, shoppingList, STAT_LABELS, upgradePlan } from '../lib/character.js';
 import { SLOTS, scoreItem, STAT_NAMES, weightsProfile } from '../lib/gear.js';
 import { effectiveLevel, setState, state } from '../state.js';
 import { call, guild, loadGuild, myMember } from '../guild.js';
@@ -7,6 +7,7 @@ import { craftOf, CRAFTS } from '../lib/guild-rules.js';
 import { fmt, h, itemLink, sortedSources, sourceTag } from '../ui.js';
 import { ticketBox } from './ticket.js';
 import { tankSetup, tankView } from './tank.js';
+import { importHelp } from './import-help.js';
 import { COMPONENTS, componentRatio, tankKpis, tankReport, tankUpgrades } from '../lib/tank.js';
 
 let draft = '';
@@ -28,8 +29,8 @@ function profileView(slug, render) {
       profile.professions.length ? ` · ${professionsText(profile.professions)}` : '',
       h('small', {}, ` · importé le ${new Date(profile.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`)),
     !profile.level && h('p', { class: 'warn' },
-      'Niveau et métiers absents : ce texte vient de l\'ancienne macro ou de liens collés. Refais l\'import avec les ' +
-      'quatre lignes ci-dessous pour les avoir.'),
+      'Niveau et métiers absents : ce texte vient de l\'ancienne macro ou de liens collés. Refais l\'import avec l\'addon ou ' +
+      'les quatre lignes ci-dessous pour les avoir.'),
     member && crafts.length > 0 && h('p', {},
       h('button', {
         class: 'build',
@@ -284,18 +285,12 @@ export function mineView({ data, index, spec, slug, render }, page = 'gear') {
   const ids = state.gear[slug] || [];
 
   const box = h('textarea', {
-    rows: 3, 'aria-label': 'Objets portés', placeholder: 'Colle ici les numéros ou les liens de tes objets',
+    rows: 3, 'aria-label': 'Objets portés', placeholder: 'Colle ici le texte de /fgg, ou les numéros ou liens de tes objets',
     oninput: (e) => (draft = e.target.value),
   });
   box.value = draft;
   const importer = h('div', {},
-    h('ol', {},
-      h('li', {}, 'En jeu, colle ces quatre lignes dans le chat, une à la fois, avec Entrée après chacune. ',
-        'La dernière remplit la zone de saisie avec tes objets, tes statistiques, ton niveau et tes métiers.',
-        MACROS.map((line) => h('div', {}, h('code', {}, line), ' ',
-          h('button', { class: 'build', onclick: () => navigator.clipboard?.writeText(line) }, 'Copier')))),
-      h('li', {}, 'Sélectionne tout le texte (Ctrl+A), copie-le (Ctrl+C), puis colle-le ci-dessous (Ctrl+V). ',
-        'Des liens d\'objets ou des numéros pris ailleurs fonctionnent aussi, sans les statistiques.')),
+    ...importHelp(),
     box,
     h('p', {},
       h('button', {

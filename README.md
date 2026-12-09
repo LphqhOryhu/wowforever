@@ -75,11 +75,15 @@ L'armurerie est protégée par Cloudflare, qui renvoie souvent sa page anti-robo
 recherches du serveur : la recherche échoue alors avec un message qui renvoie à l'import en jeu. Le site ne contourne
 pas cette protection.
 
-L'**import en jeu**, dans l'onglet « Mon équipement » d'une classe, est la voie sûre : quatre lignes à coller dans le
-chat donnent les objets portés avec leur emplacement (sans chemise ni tabard), les statistiques avec l'équipement, le
+L'**import en jeu**, dans l'onglet « Mon équipement » d'une classe, est la voie sûre. Le plus simple est l'**addon
+ForeverGG** (`addon/ForeverGG`, téléchargeable sur le site : `npm run build` ou `npm run addon` le range dans
+`public/data/ForeverGG.zip`) : la commande `/fgg` ouvre une fenêtre avec le texte à copier, sans rien envoyer. Sans
+addon, quatre lignes à coller dans le chat donnent le même texte. Ce texte donne les objets portés avec leur emplacement (sans chemise ni tabard), les statistiques avec l'équipement, le
 **niveau** (qui règle le curseur) et les **métiers avec leur niveau** (noms anglais ou français du jeu). Si un membre de
-la guilde porte le même nom, un bouton met ses métiers d'artisanat à jour dans la guilde. Les lignes sont testées par
-Lua 5.1 avec une fausse API du jeu (`test/macro.test.mjs`, ignoré sans `lua5.1`), pas encore dans le jeu.
+la guilde porte le même nom, un bouton met ses métiers d'artisanat à jour dans la guilde. Les lignes et l'addon sont
+testés par Lua 5.1 avec une fausse API du jeu, et doivent donner le même texte (`test/macro.test.mjs`, ignoré sans
+`lua5.1`) ; ils n'ont pas encore été essayés dans le jeu. L'addon vise l'interface 16001, celle du client Forever
+(comme l'addon ForeverDB).
 
 L'équipement se lit sur deux pages : l'onglet « Mon équipement » d'une classe et l'onglet « Améliorations » à côté
 (dans « Mes persos », un sélecteur « Mon équipement / Améliorations »).

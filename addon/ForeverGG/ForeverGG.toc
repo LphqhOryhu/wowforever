@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: Forever.gg
+## Notes: /fgg : exporte ton personnage (objets, statistiques, niveau, métiers) pour le site Forever.gg.
+## Author: Forever.gg
+## Version: 1.0.0
+ForeverGG.lua

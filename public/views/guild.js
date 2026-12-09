@@ -1,6 +1,7 @@
 // Page Guilde : demandes de craft, roster (ajout par recherche) et métiers des artisans.
 import { addMember, addMemberFromGame, call, guild, loadGuild, myMember, setGuild } from '../guild.js';
-import { MACROS, parseExport } from '../lib/character.js';
+import { parseExport } from '../lib/character.js';
+import { importHelp } from './import-help.js';
 import { CRAFTS, canCraft, MAX_SKILL, ticketsForMe } from '../lib/guild-rules.js';
 import { CLASS_INFO, h, itemUrl, label, load, select } from '../ui.js';
 import { characterLink, showCharacter } from './persos.js';
@@ -142,16 +143,12 @@ function rosterTab(render) {
   // Ajout depuis l'import en jeu : l'armurerie bloque souvent les recherches automatiques.
   const gameOut = h('p', { class: 'muted' });
   const box = h('textarea', {
-    rows: 3, 'aria-label': 'Texte de l\'import en jeu', placeholder: 'Colle ici le texte donné par les quatre lignes',
+    rows: 3, 'aria-label': 'Texte de l\'import en jeu', placeholder: 'Colle ici le texte donné par /fgg ou par les quatre lignes',
     oninput: (e) => (gameText = e.target.value),
   });
   box.value = gameText;
   const gameForm = h('div', {},
-    h('ol', {},
-      h('li', {}, 'En jeu, colle ces quatre lignes dans le chat, une à la fois, avec Entrée après chacune.',
-        MACROS.map((line) => h('div', {}, h('code', {}, line), ' ',
-          h('button', { class: 'build', onclick: () => navigator.clipboard?.writeText(line) }, 'Copier')))),
-      h('li', {}, 'Copie le texte qui apparaît dans la zone de saisie (Ctrl+A, Ctrl+C) et colle-le ci-dessous.')),
+    ...importHelp(),
     box,
     h('div', { class: 'controls' },
       select('Région', search.region, REGIONS, (v) => (search.region = v)),

@@ -72,3 +72,34 @@ test('import collé à la main : liens ou numéros, sans niveau ni métiers', ()
   // Ancien export (objets sans emplacement vide) : toujours lu.
   assert.deepEqual(parseExport('12 34;1,2,3,4,5,6,7,8,9,10').ids, [12, 34]);
 });
+
+test('addon ForeverGG : /fgg affiche le même texte, lu par parseExport', { skip: !lua && 'lua5.1 absent' }, async () => {
+  const { readFileSync } = await import('node:fs');
+  const addon = readFileSync(new URL('../addon/ForeverGG/ForeverGG.lua', import.meta.url), 'utf8');
+  // Fausse interface : tout objet accepte n'importe quelle méthode ; SetText garde le texte de la zone.
+  const ui = `
+local shown
+local function widget()
+  local w = {}
+  return setmetatable(w, { __index = function(_, k)
+    if k == "SetText" then return function(self, t) shown = t end end
+    if k == "CreateFontString" then return function() return widget() end end
+    return function() end
+  end })
+end
+function CreateFrame() return widget() end
+UIParent, UISpecialFrames, SlashCmdList = widget(), {}, {}
+function tinsert(t, v) t[#t + 1] = v end
+`;
+  const script = `${FAKE_API}\n${ui}\n${addon}\nSlashCmdList.FOREVERGG("")\nassert(SLASH_FOREVERGG1 == "/fgg")\nio.write(shown)`;
+  const text = execFileSync(lua, ['-e', script], { encoding: 'utf8' });
+  const got = parseExport(text);
+  assert.deepEqual(got.ids, [252504, 284715, 285330, 12989, 5600]);
+  assert.deepEqual(got.stats, [41, 42, 43, 44, 45, 5.25, 3.5, 120, 0, 0]);
+  assert.equal(got.level, 29);
+  assert.deepEqual([got.name, got.cls, got.side, got.race], ['Ragnarok', 'druid', 'h', 'Tauren']);
+  assert.equal(got.professions.length, 3);
+  // La macro en quatre lignes et l'addon donnent exactement le même texte.
+  const body = MACROS.map((line) => line.replace(/^\/run /, '')).join('\n');
+  assert.equal(execFileSync(lua, ['-e', `${FAKE_API}\n${body}\nio.write(out)`], { encoding: 'utf8' }), text);
+});

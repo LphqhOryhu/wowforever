@@ -58,7 +58,7 @@ export const myMember = () => guild.state?.members.find((m) => m.id === guild.me
 /** Ajoute (ou actualise) un personnage à partir de l'import en jeu (parseExport). */
 export async function addMemberFromGame(region, mode, got) {
   if (!got.ids.length || !got.name) {
-    throw new Error('Texte incomplet : colle le texte donné par les quatre lignes de la macro.');
+    throw new Error('Texte incomplet : colle le texte donné par /fgg (addon ForeverGG) ou par les quatre lignes.');
   }
   const member = await call('/guild/members/game', {
     region, mode,

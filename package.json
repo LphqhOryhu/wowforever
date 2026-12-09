@@ -4,12 +4,15 @@
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "fetch": "node scripts/fetch-sources.mjs",
-    "build": "node scripts/build-data.mjs",
+    "build": "node scripts/build-data.mjs && node scripts/build-addon.mjs",
     "update": "npm run fetch && npm run build",
     "start": "node server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "addon": "node scripts/build-addon.mjs"
   }
 }
