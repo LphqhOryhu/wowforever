@@ -10,6 +10,7 @@ import { loadDictionary, PROFESSIONS, rotationName, SPEC_NAMES } from './lib/i18
 import { translateEffect, translateEnchantSource, translateTip } from './lib/phrases.mjs';
 import { translateTooltip } from './lib/tooltips.mjs';
 import { capitalByMap, CITY_DUNGEONS, ITEM_SIDES, vendorSide } from './lib/factions.mjs';
+import { checkManual, mergeManual } from './lib/manual.mjs';
 import { decodeBuild, encodeBuild, replay, spentIn } from '../public/lib/talents.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,6 +76,15 @@ for (const line of readAssignment(lua.GearSources, 'ns.gfItemText').split('\n'))
 }
 const rawSources = (fields) => (fields[7] || '').split('~').filter(Boolean).map((s) => s.split('^'));
 
+// Donjons saisis à la main (manual/dungeons.json) : ceux que ForeverDB ne publie pas encore.
+const manualDoc = JSON.parse(await readFile(path.join(ROOT, 'manual', 'dungeons.json'), 'utf8'));
+const manualErrors = checkManual(manualDoc);
+if (manualErrors.length) throw new Error(`manual/dungeons.json :\n- ${manualErrors.join('\n- ')}`);
+const manual = mergeManual(manualDoc, {
+  itemLines, dungeonInfo, known: new Set(lootDB.inst.filter((i) => i.kind === 'dungeon').map((i) => i.id)),
+});
+for (const name of manual.report.skipped) console.log(`manual/dungeons.json : ${name} est publié par ForeverDB, saisie ignorée.`);
+
 // Quand plusieurs sorts partagent un nom, celui de la classe (rang 1) puis celui des rotations l'emporte.
 for (const spells of Object.values(readAssignment(lua.Spells, 'ns.classSpells'))) {
   for (const [, name, , id] of spells) french.prefer(name, id);
@@ -89,7 +99,7 @@ for (const cls of Object.values(rotations)) {
 
 // ---------------------------------------------------------------- instances et filtre PvE
 
-const dungeons = lootDB.inst.filter((i) => i.kind === 'dungeon' && i.open);
+const dungeons = [...lootDB.inst.filter((i) => i.kind === 'dungeon' && i.open), ...manual.instances];
 const dungeonQuests = new Map();
 for (const { id } of dungeons) {
   for (const quest of (dungeonInfo[id]?.q || '').split(' ').filter(Boolean)) {
@@ -126,7 +136,7 @@ const instanceName = (id) =>
   french.mapName(Number(id)) || instanceNames[id]?.split('^')[0] || dungeonInfo[id]?.n || `instance ${id}`;
 const bossName = (name) => french.encounterName(name) || creature(name);
 // Dernier champ de chaque provenance : sa fiabilité.
-const LABELS = { s: 'seen', c: 'clue', f: 'client', k: 'classic' };
+const LABELS = { s: 'seen', c: 'clue', f: 'client', k: 'classic', g: 'guide' };
 
 // Champ qui donne la faction (a ou h) des provenances réservées à un camp.
 const SIDE_FIELD = { q: 4, V: 3, v: 7 };
@@ -217,7 +227,7 @@ function statsOf(id) {
 
 const quality = (id) => {
   const q = dungeonItems[id]?.split('|')[1];
-  return q === undefined ? undefined : Number(q);
+  return q === undefined ? manual.qualities.get(id) : Number(q);
 };
 
 function buildItem(id) {
@@ -569,7 +579,7 @@ const parseLoot = (text = '') =>
     return {
       id: Number(id),
       pct,
-      label: src === 'f' ? 'seen' : 'classic',
+      label: { f: 'seen', g: 'guide' }[src] || 'classic',
       kills: Number(kills) || undefined,
       classicRate: (pct && !Number(kills)) || undefined,
     };
@@ -598,7 +608,8 @@ const instances = dungeons.map((d) => {
   const bosses = d.bosses.map((b) => ({
     npc: b.npc,
     name: b.name,
-    fr: french.encounterName(b.name),
+    fr: french.encounterName(b.encounter || b.name),
+    optional: b.optional,
     casts: [...(bossCasts.get(b.npc)?.values() || [])],
     loot: parseLoot(b.loot)
       .filter((l) => addItem(l.id)?.equip)
@@ -615,6 +626,7 @@ const instances = dungeons.map((d) => {
   return {
     id: d.id, name: d.name, fr: french.mapName(d.id), min, max, side: CITY_DUNGEONS[d.id],
     zone, zoneFr: french.zoneName(zone), forever: d.forever ? true : undefined, bosses, quests,
+    manual: d.manual, orderKnown: d.manual ? d.orderKnown : undefined,
   };
 }).sort((a, b) => a.min - b.min || a.max - b.max);
 

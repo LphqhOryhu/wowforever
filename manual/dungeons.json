@@ -1,0 +1,456 @@
+{
+  "source": "rankedboost.com, pages des donjons de WoW Forever, relevé du 2026-12-09 ; PNJ appariés avec ForeverDB",
+  "dungeons": [
+    {
+      "map": 2970,
+      "name": "The Drowned City",
+      "levels": [35, 40],
+      "zone": "Stranglethorn Vale",
+      "entrance": [21, 27],
+      "bossOrderKnown": false,
+      "bosses": [
+        {
+          "name": "Zul'Alai",
+          "npc": 258905,
+          "loot": [
+            { "id": 274598, "name": "Bloodslash Axe", "quality": 3 },
+            { "id": 274599, "name": "Oathbound Bracers", "quality": 3 },
+            { "id": 274600, "name": "Berserker Shackles", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Var'Taka",
+          "npc": 258924,
+          "loot": [
+            { "id": 274601, "name": "Harpoon of Command", "quality": 3 },
+            { "id": 274602, "name": "Brinebelly Leggings", "quality": 3 },
+            { "id": 274613, "name": "Priestess Cloak", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Captain Dreadrise",
+          "npc": 260042,
+          "loot": [
+            { "id": 274603, "name": "Dreadfrost Saber", "quality": 3 },
+            { "id": 274604, "name": "Frosty Blunderbuss", "quality": 3 },
+            { "id": 274605, "name": "Briny Sash", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Deathless Marrow",
+          "npc": 260202,
+          "loot": [
+            { "id": 274606, "name": "Bloodspine Staff", "quality": 3 },
+            { "id": 274607, "name": "Viscera Spaulders", "quality": 3 },
+            { "id": 274614, "name": "Knucklebone Ring", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Primeval Elemental",
+          "npc": 263886,
+          "optional": true,
+          "loot": [
+            { "id": 274611, "name": "Robe of the Drowned", "quality": 3 },
+            { "id": 274612, "name": "Waterlogged Burial Shroud", "quality": 3 },
+            { "id": 274615, "name": "Heart of the Primeval", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Gill",
+          "npc": 264177,
+          "optional": true,
+          "loot": [
+            { "id": 286646, "name": "Gill's Gills", "quality": 3 },
+            { "id": 286649, "name": "Tidebound Dagger", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Min'loth the Serpent",
+          "npc": 260243,
+          "loot": [
+            { "id": 274608, "name": "Maw of Min'loth", "quality": 3 },
+            { "id": 274609, "name": "Serpentbane Crown", "quality": 3 },
+            { "id": 274610, "name": "Ritual-Binder's Gloves", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Umbra",
+          "npc": 264172,
+          "optional": true,
+          "loot": [
+            { "id": 286658, "name": "Umbral Scaled Belt", "quality": 3 },
+            { "id": 286662, "name": "Deep-Dweller's Grips", "quality": 3 }
+          ]
+        },
+        {
+          "name": "\"Pyromancer\" Braxton",
+          "npc": 260468,
+          "optional": true,
+          "loot": [
+            { "id": 286650, "name": "Pyromancer's Baton", "quality": 3 },
+            { "id": 286651, "name": "Flamestarter's Signet", "quality": 3 }
+          ]
+        }
+      ],
+      "quests": [
+        { "id": 279882, "name": "Rusted Troll War Belt", "quality": 2, "quest": "Shady Saltseers" },
+        { "id": 279930, "name": "Saltseer's Helm", "quality": 2, "quest": "Shady Saltseers" },
+        { "id": 279883, "name": "Mutinous Cuffs", "quality": 2, "quest": "The Saltseer Captain" },
+        { "id": 279884, "name": "South Seas Shroud", "quality": 2, "quest": "The Saltseer Captain" }
+      ]
+    },
+    {
+      "map": 3039,
+      "name": "Krol'dok Stronghold",
+      "levels": [40, 45],
+      "zone": "Riverglades",
+      "entrance": [37, 37],
+      "bossOrderKnown": false,
+      "bosses": [
+        {
+          "name": "Slavecrusher Grox",
+          "npc": 258966,
+          "loot": [
+            { "id": 274995, "name": "Slavecrusher Scepter", "quality": 3 },
+            { "id": 274996, "name": "Resistance Breaker Spaulder", "quality": 3 },
+            { "id": 274997, "name": "Chain of Binding", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Twilight Commander Zarmok",
+          "npc": 258972,
+          "loot": [
+            { "id": 274998, "name": "Shadowlight Athame", "quality": 3 },
+            { "id": 274999, "name": "Shadecaster's Leggings", "quality": 3 },
+            { "id": 275000, "name": "Zarmok's Plated Signet", "quality": 3 }
+          ]
+        },
+        {
+          "name": "War Handler Ashka",
+          "encounter": "Handler Ashka",
+          "npc": 259281,
+          "loot": [
+            { "id": 275001, "name": "Bloodied Gutslicer", "quality": 3 },
+            { "id": 275002, "name": "War Handler's Gaze", "quality": 3 },
+            { "id": 275003, "name": "Worgbinder's Treads", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Nar'gurk",
+          "npc": 258964,
+          "loot": [
+            { "id": 275004, "name": "Chain of the Corruptor", "quality": 3 },
+            { "id": 275005, "name": "Krol'dok Warplate Chest", "quality": 3 },
+            { "id": 275006, "name": "Krol'dok Warplate Helmet", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Bossman Toof",
+          "npc": 264773,
+          "loot": [
+            { "id": 286428, "name": "Band of Bossman", "quality": 3 },
+            { "id": 286429, "name": "Big-Belly Belt", "quality": 3 },
+            { "id": 286430, "name": "Toofbreaker", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Overlord Mugg",
+          "encounter": "Overseer Mugg",
+          "npc": 258968,
+          "loot": [
+            { "id": 275007, "name": "Mugg's Jabber", "quality": 3 },
+            { "id": 275008, "name": "Mugg's Crosser", "quality": 3 },
+            { "id": 275009, "name": "Emblem of Slamming", "quality": 3 },
+            { "id": 275010, "name": "Strongly Scented Hood", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Kroog",
+          "npc": 262716,
+          "optional": true,
+          "loot": [
+            { "id": 279857, "name": "Kroog's Backscratcher", "quality": 3 },
+            { "id": 279863, "name": "Black Horn Necklace", "quality": 3 }
+          ]
+        }
+      ],
+      "quests": [
+        { "id": 279852, "name": "Rock on Stick", "quality": 3, "quest": "Eye of Mugg", "side": "a" },
+        { "id": 279480, "name": "Bigger Rock on Bigger Stick", "quality": 3, "quest": "Eye of Mugg", "side": "a" },
+        { "id": 279853, "name": "Stick No Rock", "quality": 3, "quest": "Eye of Mugg", "side": "a" },
+        { "id": 279854, "name": "Twilight Initiate's Belt", "quality": 2, "quest": "Tome of Twilight", "side": "a" },
+        { "id": 279855, "name": "Torn Cultist Cloak", "quality": 2, "quest": "Tome of Twilight", "side": "a" },
+        { "id": 279859, "name": "Indoctrinated Choker", "quality": 2, "quest": "Tome of Twilight", "side": "h" },
+        { "id": 279860, "name": "Convert's Bindings", "quality": 2, "quest": "Tome of Twilight", "side": "h" },
+        { "id": 267090, "name": "Semblance of Twilight", "quality": 2, "quest": "A Token of Vengeance", "side": "h" }
+      ]
+    },
+    {
+      "map": 2974,
+      "name": "Blackmaw Hold",
+      "levels": [55, 60],
+      "zone": "Azshara",
+      "entrance": [38, 33],
+      "bossOrderKnown": false,
+      "bosses": [
+        {
+          "name": "Withermaw",
+          "npc": 247195,
+          "loot": [
+            { "id": 280062, "name": "Cloak of the Fleshborer", "quality": 3 },
+            { "id": 280063, "name": "Bloodfur Bulwark", "quality": 3 },
+            { "id": 280064, "name": "Withering Grips", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Impaan the Imprisoner",
+          "npc": 247206,
+          "loot": [
+            { "id": 280056, "name": "Flameslash Crescent", "quality": 3 },
+            { "id": 280057, "name": "Robes of Dark Summons", "quality": 3 },
+            { "id": 280058, "name": "Impish Chain Hood", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Bonesnout the Unbroken",
+          "npc": 247198,
+          "loot": [
+            { "id": 280059, "name": "Tuskblade Halberd", "quality": 3 },
+            { "id": 280060, "name": "Lucky Shovelnose Tuft", "quality": 3 },
+            { "id": 280061, "name": "Spike Crested Bracers", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Unbound Spirit",
+          "npc": 247231,
+          "loot": [
+            { "id": 280071, "name": "Flamebreak Talisman", "quality": 3 },
+            { "id": 280072, "name": "Cowl of Dark Ambition", "quality": 3 },
+            { "id": 280073, "name": "Burnished Pridescales", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Elder Shaman Bloodmane",
+          "npc": 247209,
+          "loot": [
+            { "id": 280068, "name": "Bloody Claws of Attack", "quality": 3 },
+            { "id": 280069, "name": "Shamanic Wristguards", "quality": 3 },
+            { "id": 280070, "name": "Veilpiercer Girdle", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Blackmaw Behemoth and Clawbert",
+          "encounter": "Blackmaw Behemoth",
+          "loot": [
+            { "id": 280065, "name": "Behemoth Bones", "quality": 3 },
+            { "id": 280066, "name": "Trousers of the Ebon Giant", "quality": 3 },
+            { "id": 280067, "name": "Blackmaw Chain Belt", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Varrox Bleakhoof",
+          "npc": 247234,
+          "loot": [
+            { "id": 280074, "name": "Scalding Flamehoof", "quality": 3 },
+            { "id": 280075, "name": "Bleak Eye Shoulderplates", "quality": 3 },
+            { "id": 280076, "name": "Horns of Varrox", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Moontouched Wanderer",
+          "optional": true,
+          "loot": [
+            { "id": 280079, "name": "Lunarlight Robe", "quality": 3 },
+            { "id": 280080, "name": "Claymore of Two Moons", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Tunnelweb Matriarch",
+          "npc": 250034,
+          "optional": true,
+          "loot": [
+            { "id": 280085, "name": "Tunnelweb Pincer", "quality": 3 },
+            { "id": 280086, "name": "Octofinger Gauntlets", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Gortek the Apprentice",
+          "npc": 269111,
+          "optional": true,
+          "loot": [
+            { "id": 280077, "name": "Fist of Revelation", "quality": 3 },
+            { "id": 280078, "name": "Apprentice's Protective Treads", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Mopes",
+          "optional": true,
+          "loot": [
+            { "id": 280081, "name": "Sad-Sack Sandals", "quality": 3 },
+            { "id": 280082, "name": "Staff of Sorrow", "quality": 3 }
+          ]
+        }
+      ],
+      "quests": []
+    },
+    {
+      "map": 2994,
+      "name": "Alcaz Prison",
+      "levels": [48, 53],
+      "zone": "Dustwallow Marsh",
+      "entrance": [75, 15],
+      "bossOrderKnown": true,
+      "bosses": [
+        {
+          "name": "Overseer Wrex",
+          "npc": 255391,
+          "loot": [
+            { "id": 276732, "name": "Alcaz Willcrusher", "quality": 3 },
+            { "id": 276733, "name": "Grips of Control", "quality": 3 },
+            { "id": 276734, "name": "Wrex's Pinky Ring", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Tidemistress Ca'zass",
+          "npc": 255997,
+          "loot": [
+            { "id": 276735, "name": "Tidesong Wand", "quality": 3 },
+            { "id": 276736, "name": "Seascale Bracers", "quality": 3 },
+            { "id": 276737, "name": "Cloak of the Tidemistress", "quality": 3 }
+          ]
+        },
+        {
+          "name": "The Questioner",
+          "npc": 256236,
+          "optional": true,
+          "loot": [
+            { "id": 276741, "name": "Defias Enforcer's Shoulderpads", "quality": 3 },
+            { "id": 276742, "name": "Girdle of Extracted Answers", "quality": 3 },
+            { "id": 276743, "name": "Fingerbreaker Stamp", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Katerina the Cleaner",
+          "npc": 257016,
+          "loot": [
+            { "id": 276738, "name": "Katerina's Shanker", "quality": 3 },
+            { "id": 276739, "name": "Cutthroat Chestguard", "quality": 3 },
+            { "id": 276740, "name": "Sentimental Locket", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Blazeroar",
+          "npc": 255702,
+          "loot": [
+            { "id": 276744, "name": "Zarla's Snack Pouch", "quality": 3 },
+            { "id": 276745, "name": "Beastbond Robe", "quality": 3 },
+            { "id": 276746, "name": "Defias Enforcer's Legguards", "quality": 3 }
+          ]
+        }
+      ],
+      "quests": [
+        { "id": 279825, "name": "Theramore Defender's Gauntlets", "quality": 2, "quest": "A Bit of Wet Work", "side": "a" },
+        { "id": 279826, "name": "Marshdweller's Pants", "quality": 2, "quest": "A Bit of Wet Work", "side": "a" },
+        { "id": 279829, "name": "Naga Scale Spaulders", "quality": 2, "quest": "A Bit of Wet Work", "side": "a" },
+        { "id": 279448, "name": "Bloodsplattered Bandana", "quality": 2, "quest": "Blood Red Bandanas", "side": "h" },
+        { "id": 279473, "name": "Makeshift Belt", "quality": 2, "quest": "Blood Red Bandanas", "side": "h" }
+      ]
+    },
+    {
+      "map": 3001,
+      "name": "Shaper's Terrace",
+      "levels": [58, 60],
+      "zone": "Un'Goro Crater",
+      "entrance": [48, 6],
+      "bossOrderKnown": true,
+      "bosses": [
+        {
+          "name": "Titanosaur",
+          "npc": 253201,
+          "loot": [
+            { "id": 280009, "name": "Titanosaur Scale Pendant", "quality": 3 },
+            { "id": 280010, "name": "Gargantuan Wristguards", "quality": 3 },
+            { "id": 280011, "name": "Deeproar Cord", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Venomridge",
+          "npc": 261813,
+          "loot": [
+            { "id": 280015, "name": "Venomvessel Ring", "quality": 3 },
+            { "id": 280016, "name": "Spiderchitin Wrap", "quality": 3 },
+            { "id": 280017, "name": "Octoclaw Chain Boots", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Thunderhoof",
+          "npc": 261812,
+          "loot": [
+            { "id": 280018, "name": "Hammer of Thundering Hooves", "quality": 3 },
+            { "id": 280019, "name": "Dinofrill Casque", "quality": 3 },
+            { "id": 280020, "name": "Deep Jungle Rifle", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Direhorn Matriarch",
+          "npc": 262127,
+          "loot": [
+            { "id": 280021, "name": "Tooth of the Matriarch", "quality": 3 },
+            { "id": 280022, "name": "Scaleguard Scimitar", "quality": 3 },
+            { "id": 280045, "name": "Regal Direhorn Drape", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Izha'Rel and Tor'Rel",
+          "npc": 261811,
+          "loot": [
+            { "id": 280012, "name": "Talon of Tor'Rel", "quality": 3 },
+            { "id": 280013, "name": "Frostfang Mail Vest", "quality": 3 },
+            { "id": 280014, "name": "Raptorscale Bulwark", "quality": 3 }
+          ]
+        },
+        {
+          "name": "Bolt",
+          "loot": []
+        },
+        {
+          "name": "Cinder",
+          "loot": []
+        },
+        {
+          "name": "Snowtalon",
+          "loot": []
+        },
+        {
+          "name": "Vitrix",
+          "loot": []
+        },
+        {
+          "name": "Nanaya",
+          "npc": 261809,
+          "loot": [
+            { "id": 280023, "name": "Nanaya's Control Spire", "quality": 3 },
+            { "id": 280024, "name": "Legplates of Reinforced Crystal", "quality": 3 },
+            { "id": 280025, "name": "Leggings of Curation", "quality": 3 }
+          ]
+        }
+      ],
+      "quests": [
+        { "id": 279903, "name": "Diemetradon Scale Spaulders", "quality": 3, "quest": "Panic at the Digsite", "side": "a" },
+        { "id": 279905, "name": "Ravasaur Hide Footpads", "quality": 3, "quest": "Panic at the Digsite", "side": "a" },
+        { "id": 279908, "name": "Crystal-Infused Cleaver", "quality": 3, "quest": "Mapping the Way Forward", "side": "a" },
+        { "id": 279910, "name": "Beastslayer's Trident", "quality": 3, "quest": "Mapping the Way Forward", "side": "a" },
+        { "id": 279912, "name": "Faintly Glowing Orb", "quality": 3, "quest": "Mapping the Way Forward", "side": "a" },
+        { "id": 279931, "name": "Lost Researcher's Hood", "quality": 3, "quest": "Digestible Research", "side": "a" },
+        { "id": 279901, "name": "Expeditionary Legplates", "quality": 3, "quest": "Digestible Research", "side": "a" },
+        { "id": 279904, "name": "Crystalline Pauldrons", "quality": 3, "quest": "Crystalline Elements", "side": "h" },
+        { "id": 279906, "name": "Potent Treads", "quality": 3, "quest": "Crystalline Elements", "side": "h" },
+        { "id": 279932, "name": "Slime-Resistant Shroud", "quality": 3, "quest": "Essence of Seeping Slimes", "side": "h" },
+        { "id": 279902, "name": "Reinforced Muck Protectors", "quality": 3, "quest": "Essence of Seeping Slimes", "side": "h" },
+        { "id": 279908, "name": "Crystal-Infused Cleaver", "quality": 3, "quest": "The Dark Crystal", "side": "h" },
+        { "id": 279910, "name": "Beastslayer's Trident", "quality": 3, "quest": "The Dark Crystal", "side": "h" },
+        { "id": 279912, "name": "Faintly Glowing Orb", "quality": 3, "quest": "The Dark Crystal", "side": "h" }
+      ]
+    }
+  ]
+}

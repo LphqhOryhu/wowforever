@@ -39,6 +39,30 @@ foreverdb.net et son addon) et ajoute-le dans `builds/<classe>.json` (`warrior`,
 La spécialisation est déduite de l'arbre le plus rempli (ou précise `"spec": "Frost"`, avec le nom anglais de
 l'arbre), le niveau du nombre de points.
 
+## Ajouter un donjon à la main
+
+Pour un donjon que ForeverDB ne publie pas encore, décris-le dans `manual/dungeons.json`, puis lance `npm run build` :
+
+```json
+{ "map": 2970, "name": "The Drowned City", "levels": [35, 40], "zone": "Stranglethorn Vale",
+  "bossOrderKnown": false,
+  "bosses": [
+    { "name": "Zul'Alai", "npc": 258905, "loot": [{ "id": 274598, "name": "Bloodslash Axe", "quality": 3 }] }
+  ],
+  "quests": [{ "id": 279882, "name": "Rusted Troll War Belt", "quality": 2, "quest": "Shady Saltseers" }] }
+```
+
+- `map` : identifiant de carte du client ; le nom français du donjon et des boss vient des tables du client
+  (`encounter` donne le nom du client quand celui du guide diffère).
+- `npc` : la créature à laquelle ForeverDB rattache ce butin (« NPC 258905 »). Son butin devient alors du butin de
+  donjon, avec la fiabilité donnée par ForeverDB (« Vu en jeu »). Sans `npc`, l'objet est étiqueté « Guide ».
+- `optional` : boss rare ou à invoquer. `side` d'une quête : `a` ou `h`, quand elle est réservée à un camp.
+- Les statistiques des objets viennent de ForeverDB : un objet qu'il ne connaît pas s'affiche sur la page du donjon
+  mais n'entre pas dans les classements.
+
+Le build vérifie le fichier et s'arrête avec un message clair en cas d'erreur. Le jour où ForeverDB publie un de ces
+donjons, ses données l'emportent et la saisie est ignorée (le build le signale).
+
 ## Mes persos
 
 La page « Mes persos » cherche un personnage (région, mode, nom) sur [armorywowforever.com](https://armorywowforever.com/)
@@ -101,6 +125,7 @@ dans `phrases.mjs`. Relance ensuite `npm run build`.
 |---|---|
 | `scripts/` | téléchargement (`fetch-sources.mjs`) et conversion PvE (`build-data.mjs`) |
 | `i18n/fr/` | traductions faites pour ce site |
+| `manual/` | donjons saisis à la main |
 | `public/lib/` | classement d'équipement et règles des talents |
 | `public/views/` | une page par fichier |
 | `public/data/`, `data/raw/` | fichiers générés ou téléchargés (non versionnés) |
@@ -113,6 +138,7 @@ dans `phrases.mjs`. Relance ensuite `npm run build`.
 | [Talents Forever](https://talentsforever.com/), via [wowforevertalent.com](https://wowforevertalent.com/sources/) | fiches de talents | CC BY 4.0 (hors textes et images du jeu) |
 | [wowforever-helper](https://github.com/alsh0083/wowforever-helper) | quelques variantes de builds | MIT |
 | [wago.tools](https://wago.tools/) (exports CSV des tables du client) | noms et textes officiels en français | textes de Blizzard Entertainment |
+| [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/dungeons/) | butin par boss, niveaux et entrée des 5 donjons absents de ForeverDB (`manual/dungeons.json`) | faits relevés à la main ; aucun texte repris |
 
 **Data from ForeverDB.net (https://foreverdb.net)**
 
@@ -134,8 +160,10 @@ ne sont pas utilisés non plus.
 
 ## Limites actuelles
 
-- Cinq des neuf nouveaux donjons de Forever manquent (The Drowned City, Krol'dok Stronghold, Alcaz Prison,
-  Blackmaw Hold, Shaper's Terrace) : ForeverDB n'en publie ni les boss ni le butin.
+- Cinq des neuf nouveaux donjons de Forever (The Drowned City, Krol'dok Stronghold, Alcaz Prison, Blackmaw Hold,
+  Shaper's Terrace) ne sont pas publiés par ForeverDB : leurs boss et leur butin ont été relevés à la main sur
+  [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/dungeons/) (`manual/dungeons.json`), sans chance de
+  tomber. Quatre boss de Shaper's Terrace n'ont pas encore de butin connu.
 - Les objets viennent du client Forever, mais une partie des provenances et des taux de butin vient de WoW Classic
   (signalée « Classic »). La case « Seulement les objets vus en jeu » écarte les objets non confirmés par des joueurs.
 - Les infobulles montrent les caractéristiques, pas les effets « Équipé » ou « Utiliser ».

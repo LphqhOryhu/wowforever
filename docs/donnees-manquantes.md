@@ -8,69 +8,18 @@ Pour chaque objet, l'information utile est son **identifiant** (le nombre dans l
 
 ## 1. Les 5 nouveaux donjons de Forever
 
-ForeverDB ne publie rien sur eux. Le client donne déjà leur nom et leurs boss. À trouver pour chacun :
-**tranche de niveaux, zone d'entrée, butin de chaque boss** (identifiants d'objets) et, si possible, des taux.
+**En grande partie résolu.** Niveaux, zone d'entrée, boss et butin ont été relevés sur RankedBoost et sont dans
+`manual/dungeons.json`. Chaque boss correspond à une créature anonyme de ForeverDB, qui avait déjà vu tomber 94 des
+107 objets. Reste à trouver :
 
-### La cité Submergée (The Drowned City), carte 2970
-
-| Boss |
-|---|
-| Zul’Alai |
-| Var’Taka |
-| Capitaine Lèveffroi (Captain Dreadrise) |
-| Gardiens impérissables (Deathless Guardians) |
-| Élémentaire primitif (Primeval Elemental) |
-| Min’loth le Serpent (Min'loth the Serpent) |
-
-### Repaire des Noiregueules (Blackmaw Hold), carte 2974
-
-| Boss |
-|---|
-| Flétrigueule (Withermaw) |
-| Diablaan l’Enfermeur (Impaan the Imprisoner) |
-| Ancien chaman crin-de-sang (Elder Shaman Bloodmane) |
-| Muflos l’Indompté (Bonesnout the Unbroken) |
-| Varrox Mornesabot (Varrox Bleakhoof) |
-| Béhémoth noiregueule (Blackmaw Behemoth) |
-| Esprit délié (Unbound Spirit) |
-
-### Prison d’Alcaz (Alcaz Prison), carte 2994
-
-| Boss |
-|---|
-| Surveillant Wrex (Overseer Wrex) |
-| Maîtresse des marées Ca’zass (Tidemistress Ca'zass) |
-| Katerina la Nettoyeuse (Katerina the Cleaner) |
-| L’Interrogateur (The Questioner) |
-| Rugiflamme (Blazeroar) |
-
-### La terrasse du Façonneur (The Shaper's Terrace), carte 3001
-
-| Boss |
-|---|
-| Titanosaure (Titanosaur) |
-| Ravasaures chasseurs (Ravasaur Hunters) |
-| Sabot-Tonnerre (Thunderhoof) |
-| Crête-venin (Venomridge) |
-| Matriarche navrecorne (Direhorn Matriarch) |
-| Braise (Cinder) |
-| Roi Op (King Op) |
-| Serre-neigeuse (Snowtalon) |
-| Fulguro (Bolt) |
-| Vitrix |
-| Nanaya |
-
-### Bastion Krol’dok (Krol'dok Stronghold), carte 3039
-
-| Boss |
-|---|
-| Brise-esclave Grox (Slavecrusher Grox) |
-| Commandant du Crépuscule Zarmok (Twilight Commander Zarmok) |
-| Dresseuse Ashka (Handler Ashka) |
-| Nar’gurk |
-| Suzerain Mugg (Overseer Mugg) |
-
-L'ordre des boss est celui du client, qui suit en principe l'ordre de la rencontre.
+| Donjon | Ce qui manque |
+|---|---|
+| Tous | chances de tomber (aucune n'est publiée) |
+| La cité Submergée, Bastion Krol’dok, Repaire des Noiregueules | ordre des boss |
+| La terrasse du Façonneur | butin de Fulguro (Bolt), Braise (Cinder), Serre-neigeuse (Snowtalon) et Vitrix |
+| Repaire des Noiregueules | quêtes de donjon (aucune connue) |
+| Plusieurs | noms français des boss absents du client : Deathless Marrow, Bossman Toof, Kroog, Gill, Umbra, « Pyromancer » Braxton, Izha'Rel and Tor'Rel, et les rares du Repaire des Noiregueules |
+| Tous | 13 objets vus seulement par le guide, jamais par ForeverDB (étiquette « Guide ») : 7 au Repaire des Noiregueules (dont tout le butin de Blackmaw Behemoth and Clawbert, Moontouched Wanderer et Mopes), 2 à la terrasse du Façonneur, 1 dans chacun des trois autres |
 
 ## 2. Les raids
 

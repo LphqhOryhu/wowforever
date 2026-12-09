@@ -89,7 +89,7 @@ label.check { display: flex; flex-direction: row; align-items: center; gap: 6px;
 .item-main small { font-size: 12px; }
 .tag { display: inline-block; font-style: normal; font-weight: 400; font-size: 10px; line-height: 16px; margin-left: 6px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); text-transform: none; letter-spacing: 0; }
 .tag.seen, .tag.new { color: var(--good); }
-.tag.classic, .tag.clue, .tag.use { color: var(--warn); }
+.tag.classic, .tag.clue, .tag.guide, .tag.use { color: var(--warn); }
 .tag.role-tank { color: #6fb2ff; } .tag.role-healer { color: var(--good); } .tag.role-dps { color: var(--warn); }
 .score { width: 56px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
 .score i { display: block; height: 3px; margin-left: auto; background: var(--accent); border-radius: 2px; }

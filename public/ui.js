@@ -16,6 +16,7 @@ export const LABELS = {
   client: ['Client', 'Lu dans les fichiers du jeu'],
   classic: ['Classic', 'Donnée de WoW Classic, non confirmée sur Forever'],
   clue: ['Indice', 'Non confirmé'],
+  guide: ['Guide', 'Relevé à la main sur un site de guides, non confirmé par ForeverDB'],
 };
 
 /** Création d'éléments ; les textes passent toujours par des nœuds texte. */

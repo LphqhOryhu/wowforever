@@ -116,7 +116,9 @@ export async function dungeonView(id) {
       h('div', { class: 'slots wide' }, dungeon.bosses.map((boss, n) => {
         const loot = visible(boss.loot);
         return h('section', { class: 'slot' },
-          h('h3', {}, `${n + 1}. ${label(boss)}`),
+          h('h3', {}, dungeon.orderKnown === false ? label(boss) : `${n + 1}. ${label(boss)}`,
+            boss.optional && h('em', { class: 'tag', title: 'Rare ou boss à invoquer : absent de certaines parties' },
+              'Facultatif')),
           casts(boss.casts),
           loot.length
             ? h('ul', { class: 'loot' }, sorted(loot).map((l) => lootRow(data.items, me, l)))
@@ -138,6 +140,10 @@ export async function dungeonView(id) {
       dungeon.zone && ` · ${dungeon.zoneFr || dungeon.zone}`,
       ' · Les mécaniques viennent des journaux de combat de joueurs et ne couvrent pas tous les boss. Les titres ' +
       'de quêtes restent en anglais.'),
+    dungeon.manual && h('p', { class: 'warn' },
+      'ForeverDB ne publie pas encore ce donjon : le butin de chaque boss a été relevé à la main sur des sites de ' +
+      'guides (manual/dungeons.json), sans chance de tomber.' +
+      (dungeon.orderKnown === false ? ' L\'ordre des boss n\'est pas confirmé.' : '')),
     root,
   ];
 }
