@@ -6,31 +6,103 @@ import { craftOf } from './guild-rules.js';
 
 /**
  * Lignes à taper dans le chat en jeu, l'une après l'autre (255 caractères au plus chacune). La dernière met le
- * résultat « objets;statistiques » dans la zone de saisie, prêt à copier.
+ * résultat dans la zone de saisie, prêt à copier :
+ * « objets ; statistiques ; niveau ; compétences ; nom ». Les objets sont dans l'ordre des emplacements du jeu
+ * (1 à 19, 0 pour un emplacement vide) ; les compétences sont « nom=rang » séparées par des virgules.
  */
 export const MACROS = [
-  '/run I={} for i=1,19 do local l=GetInventoryItemLink("player",i) if l then I[#I+1]=l:match("item:(%d+)") end end',
-  '/run S={} for i=1,5 do S[#S+1]=UnitStat("player",i) end S[#S+1]=GetCritChance() S[#S+1]=GetSpellCritChance(2) ' +
-    'local a,b,c=UnitAttackPower("player") S[#S+1]=a+b+c S[#S+1]=GetSpellBonusDamage(2) S[#S+1]=GetSpellBonusHealing()',
-  '/run local e=ChatFrame1EditBox e:Show() e:SetText(table.concat(I," ")..";"..table.concat(S,",")) e:HighlightText()',
+  '/run I={} for i=1,19 do local l=GetInventoryItemLink("player",i) I[i]=l and l:match("item:(%d+)") or 0 end',
+  // UnitStat rend d'abord la valeur de base, puis la valeur avec l'équipement : on garde la seconde.
+  '/run S={} for i=1,5 do local _,v=UnitStat("player",i) S[i]=v end S[6]=GetCritChance() S[7]=GetSpellCritChance(2) ' +
+    'local a,b,c=UnitAttackPower("player") S[8]=a+b+c S[9]=GetSpellBonusDamage(2) S[10]=GetSpellBonusHealing()',
+  '/run ExpandSkillHeader(0) P={} for i=1,GetNumSkillLines() do local n,h,_,r=GetSkillLineInfo(i) ' +
+    'if not h then P[#P+1]=n.."="..r end end',
+  '/run local e=ChatFrame1EditBox e:Show() e:SetMaxLetters(0) e:SetText(table.concat(I," ")..";"..' +
+    'table.concat(S,",")..";"..UnitLevel("player")..";"..table.concat(P,",")..";"..UnitName("player")) e:HighlightText()',
 ];
 
 // Ordre des valeurs de la deuxième ligne de la macro.
 export const STAT_LABELS = ['Force', 'Agilité', 'Endurance', 'Intelligence', 'Esprit', 'Critique (mêlée)',
   'Critique (sorts)', "Puissance d'attaque", 'Dégâts des sorts', 'Soins'];
 
-/** Statistiques du personnage après le « ; » du texte collé, ou null. */
+/** Statistiques du personnage après le premier « ; » du texte collé, ou null. */
 export function parseStats(text) {
   const values = (text.split(';')[1] || '').split(',').map(Number);
   return values.length === STAT_LABELS.length && values.every(Number.isFinite) ? values : null;
 }
 
-/** Numéros d'objets d'un texte collé : liens « item:123:… » ou simples nombres. */
-export function parseIds(text) {
+// Emplacements du jeu (GetInventoryItemLink) -> emplacements du site ; chemise (4) et tabard (19) ne comptent pas.
+export const GAME_SLOTS = {
+  1: 'head', 2: 'neck', 3: 'shoulder', 5: 'chest', 6: 'waist', 7: 'legs', 8: 'feet', 9: 'wrist', 10: 'hands',
+  11: 'finger', 12: 'finger', 13: 'trinket', 14: 'trinket', 15: 'back', 16: 'mh', 17: 'oh', 18: 'ranged',
+};
+
+/**
+ * Objets du texte collé : liens « item:123:… », ou numéros. Une liste de 19 numéros (export en jeu) est lue
+ * emplacement par emplacement : on rend aussi l'emplacement de chaque objet, sans la chemise ni le tabard.
+ */
+export function parseGear(text) {
   text = text.split(';')[0];
   const links = [...text.matchAll(/item:(\d+)/g)].map((m) => Number(m[1]));
-  const found = links.length ? links : [...text.matchAll(/\d+/g)].map((m) => Number(m[0]));
-  return found.filter((id) => id > 0);
+  if (links.length) return { ids: links, placed: null };
+  const numbers = [...text.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  if (numbers.length !== 19) return { ids: numbers.filter((id) => id > 0), placed: null };
+  const placed = new Map();
+  numbers.forEach((id, i) => {
+    if (id > 0 && GAME_SLOTS[i + 1]) placed.set(id, { key: GAME_SLOTS[i + 1], name: `Objet ${id}` });
+  });
+  return { ids: [...placed.keys()], placed };
+}
+
+/** Numéros d'objets d'un texte collé (voir parseGear). */
+export const parseIds = (text) => parseGear(text).ids;
+
+/** Métiers, en anglais et en français (noms du jeu) -> nom anglais des données. */
+const PROFESSION_NAMES = {
+  Blacksmithing: 'Blacksmithing', Forge: 'Blacksmithing',
+  Leatherworking: 'Leatherworking', 'Travail du cuir': 'Leatherworking',
+  Tailoring: 'Tailoring', Couture: 'Tailoring',
+  Engineering: 'Engineering', 'Ingénierie': 'Engineering',
+  Enchanting: 'Enchanting', Enchantement: 'Enchanting',
+  Alchemy: 'Alchemy', Alchimie: 'Alchemy',
+  Herbalism: 'Herbalism', Herboristerie: 'Herbalism',
+  Mining: 'Mining', Minage: 'Mining',
+  Skinning: 'Skinning', 'Dépeçage': 'Skinning',
+  Cooking: 'Cooking', Cuisine: 'Cooking',
+  'First Aid': 'First Aid', Secourisme: 'First Aid',
+  Fishing: 'Fishing', 'Pêche': 'Fishing',
+};
+/** Nom français de chaque métier. */
+export const PROFESSION_FR = {
+  Blacksmithing: 'Forge', Leatherworking: 'Travail du cuir', Tailoring: 'Couture', Engineering: 'Ingénierie',
+  Enchanting: 'Enchantement', Alchemy: 'Alchimie', Herbalism: 'Herboristerie', Mining: 'Minage',
+  Skinning: 'Dépeçage', Cooking: 'Cuisine', 'First Aid': 'Secourisme', Fishing: 'Pêche',
+};
+
+/**
+ * Tout ce que l'export en jeu donne : objets (et leur emplacement), statistiques, niveau, métiers et nom.
+ * Les champs absents (ancienne macro, liens collés à la main) valent null ou une liste vide.
+ */
+export function parseExport(text) {
+  const parts = text.trim().split(';');
+  const { ids, placed } = parseGear(text);
+  const level = Number(parts[2]);
+  const professions = [];
+  for (const entry of (parts[3] || '').split(',')) {
+    const at = entry.lastIndexOf('=');
+    const key = PROFESSION_NAMES[entry.slice(0, at).trim()];
+    const skill = Number(entry.slice(at + 1));
+    if (at > 0 && key && Number.isInteger(skill) && skill > 0 && !professions.some((p) => p.profession === key)) {
+      professions.push({ profession: key, skill });
+    }
+  }
+  const name = (parts[4] || '').trim();
+  return {
+    ids, placed, stats: parseStats(text),
+    level: Number.isInteger(level) && level >= 1 && level <= 60 ? level : null,
+    professions,
+    name: /^\p{L}{2,12}$/u.test(name) ? name : null,
+  };
 }
 
 // Type d'emplacement du jeu (InventoryType) -> emplacement du site.

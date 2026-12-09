@@ -28,6 +28,8 @@ export const state = {
   stats: stored.stats && typeof stored.stats === 'object' ? stored.stats : {},
   // Simulateur tank : base nue relevée en jeu, niveau de l'attaquant et tri des objets.
   tank: stored.tank && typeof stored.tank === 'object' ? stored.tank : {},
+  // Dernier import en jeu, par classe : nom, niveau, métiers et emplacement des objets.
+  profiles: stored.profiles && typeof stored.profiles === 'object' ? stored.profiles : {},
 };
 
 /** En raid, tout se calcule au niveau 60. */

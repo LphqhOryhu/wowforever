@@ -11,7 +11,7 @@ import {
   blockedReason, bracketOf, BRACKETS, decodeBuild, encodeBuild, orderFromRanks, pointsAt, replay, totalPoints,
 } from '../public/lib/talents.js';
 import { itemUrl } from '../public/ui.js';
-import { characterUrl, parseCharacterPage } from '../scripts/lib/armory.mjs';
+import { characterUrl, isChallenge, parseCharacterPage } from '../scripts/lib/armory.mjs';
 import { assign, MACROS, parseIds, parseStats, upgradePlan } from '../public/lib/character.js';
 import { parseCsv } from '../scripts/lib/csv.mjs';
 import { hashText, rotationName } from '../scripts/lib/i18n.mjs';
@@ -318,4 +318,12 @@ test('faction : rien de ce qui est réservé à l’autre camp', { skip: !built 
   const heads = raids.raids.flatMap((r) => r.bosses.flatMap((b) => b.loot)).map((l) => raids.items[l.id])
     .filter((i) => i.name === 'Head of Onyxia').map((i) => i.side);
   assert.deepEqual(heads.sort(), ['a', 'h']);
+});
+
+test('armurerie : la page anti-robot de Cloudflare est reconnue', () => {
+  const page = '<!DOCTYPE html><html><head><title>Just a moment...</title></head><body></body></html>';
+  assert.ok(isChallenge(403, new Headers(), page));
+  assert.ok(isChallenge(200, new Headers({ 'cf-mitigated': 'challenge' }), ''));
+  assert.ok(!isChallenge(404, new Headers(), '<title>Not found</title>'));
+  assert.ok(!isChallenge(200, new Headers(), '<script id="char-data">{}</script>'));
 });

@@ -71,7 +71,15 @@ sont intégrées à la page : une requête par seconde au plus, réponse gardée
 `robots.txt` interdit. Le nom cherché est envoyé à ce site. Si sa page change de forme, la recherche échoue avec un
 message. Les personnages épinglés restent dans le navigateur.
 
-Sans cette recherche, l'onglet « Mon équipement » d'une classe importe les objets par une macro en jeu.
+L'armurerie est protégée par Cloudflare, qui renvoie souvent sa page anti-robot (« Just a moment... ») aux
+recherches du serveur : la recherche échoue alors avec un message qui renvoie à l'import en jeu. Le site ne contourne
+pas cette protection.
+
+L'**import en jeu**, dans l'onglet « Mon équipement » d'une classe, est la voie sûre : quatre lignes à coller dans le
+chat donnent les objets portés avec leur emplacement (sans chemise ni tabard), les statistiques avec l'équipement, le
+**niveau** (qui règle le curseur) et les **métiers avec leur niveau** (noms anglais ou français du jeu). Si un membre de
+la guilde porte le même nom, un bouton met ses métiers d'artisanat à jour dans la guilde. Les lignes sont testées par
+Lua 5.1 avec une fausse API du jeu (`test/macro.test.mjs`, ignoré sans `lua5.1`), pas encore dans le jeu.
 
 L'équipement se lit sur deux pages : l'onglet « Mon équipement » d'une classe et l'onglet « Améliorations » à côté
 (dans « Mes persos », un sélecteur « Mon équipement / Améliorations »).

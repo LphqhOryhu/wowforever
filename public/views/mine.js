@@ -1,8 +1,8 @@
 // Mon équipement : import des objets portés, puis les prochains objets à aller chercher, avec leur gain en %.
-import { assign, gearReport, MACROS, parseIds, parseStats, shoppingList, STAT_LABELS, upgradePlan } from '../lib/character.js';
+import { assign, gearReport, MACROS, parseExport, PROFESSION_FR, shoppingList, STAT_LABELS, upgradePlan } from '../lib/character.js';
 import { SLOTS, scoreItem, STAT_NAMES, weightsProfile } from '../lib/gear.js';
 import { effectiveLevel, setState, state } from '../state.js';
-import { guild, myMember } from '../guild.js';
+import { call, guild, loadGuild, myMember } from '../guild.js';
 import { craftOf, CRAFTS } from '../lib/guild-rules.js';
 import { fmt, h, itemLink, sortedSources, sourceTag } from '../ui.js';
 import { ticketBox } from './ticket.js';
@@ -10,6 +10,44 @@ import { tankSetup, tankView } from './tank.js';
 import { COMPONENTS, componentRatio, tankKpis, tankReport, tankUpgrades } from '../lib/tank.js';
 
 let draft = '';
+let notice = '';
+
+/** Ce que le dernier import en jeu a donné pour cette classe : nom, niveau, métiers, emplacement des objets. */
+const profileOf = (slug) => state.profiles?.[slug] || null;
+const professionsText = (list) => list.map((p) => `${PROFESSION_FR[p.profession] || p.profession} ${p.skill}`).join(' · ');
+
+/** Fiche importée : ce qui a été lu, et l'envoi des métiers d'artisanat à la fiche de guilde du même nom. */
+function profileView(slug, render) {
+  const profile = profileOf(slug);
+  if (!profile) return null;
+  const member = profile.name && guild.state?.members.find((m) => m.name.toLowerCase() === profile.name.toLowerCase());
+  const crafts = profile.professions.filter((p) => CRAFTS[p.profession]);
+  return h('section', { class: 'profile' },
+    h('p', {}, h('strong', {}, profile.name || 'Personnage importé'),
+      profile.level ? ` · niveau ${profile.level}` : '',
+      profile.professions.length ? ` · ${professionsText(profile.professions)}` : '',
+      h('small', {}, ` · importé le ${new Date(profile.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`)),
+    !profile.level && h('p', { class: 'warn' },
+      'Niveau et métiers absents : ce texte vient de l\'ancienne macro ou de liens collés. Refais l\'import avec les ' +
+      'quatre lignes ci-dessous pour les avoir.'),
+    member && crafts.length > 0 && h('p', {},
+      h('button', {
+        class: 'build',
+        onclick: async (e) => {
+          e.target.disabled = true;
+          try {
+            await call('/guild/professions', { id: member.id, professions: crafts });
+            await loadGuild(true);
+            notice = `Métiers de ${member.name} mis à jour dans la guilde.`;
+          } catch (err) {
+            notice = err.message;
+          }
+          render();
+        },
+      }, `Mettre à jour les métiers de ${member.name} dans la guilde`),
+      h('small', {}, ` (${professionsText(crafts)})`)),
+    notice && h('p', { class: 'muted' }, notice));
+}
 
 /** Somme des statistiques des objets, de la plus forte à la plus faible (armure comprise). */
 function totals(items) {
@@ -249,8 +287,8 @@ export function mineView({ data, index, spec, slug, render }, page = 'gear') {
   box.value = draft;
   const importer = h('div', {},
     h('ol', {},
-      h('li', {}, 'En jeu, colle ces trois lignes dans le chat, une à la fois, avec Entrée après chacune. ',
-        'La troisième remplit la zone de saisie avec tes objets et tes statistiques.',
+      h('li', {}, 'En jeu, colle ces quatre lignes dans le chat, une à la fois, avec Entrée après chacune. ',
+        'La dernière remplit la zone de saisie avec tes objets, tes statistiques, ton niveau et tes métiers.',
         MACROS.map((line) => h('div', {}, h('code', {}, line), ' ',
           h('button', { class: 'build', onclick: () => navigator.clipboard?.writeText(line) }, 'Copier')))),
       h('li', {}, 'Sélectionne tout le texte (Ctrl+A), copie-le (Ctrl+C), puis colle-le ci-dessous (Ctrl+V). ',
@@ -260,10 +298,26 @@ export function mineView({ data, index, spec, slug, render }, page = 'gear') {
       h('button', {
         class: 'build',
         onclick: () => {
+          const got = parseExport(draft);
+          if (!got.ids.length) {
+            notice = 'Aucun objet trouvé dans le texte collé.';
+            render();
+            return;
+          }
           setState({
-            gear: { ...state.gear, [slug]: parseIds(draft) },
-            stats: { ...state.stats, [slug]: parseStats(draft) },
+            gear: { ...state.gear, [slug]: got.ids },
+            stats: { ...state.stats, [slug]: got.stats },
+            profiles: {
+              ...state.profiles,
+              [slug]: {
+                name: got.name, level: got.level, professions: got.professions, at: Date.now(),
+                slots: got.placed ? [...got.placed].map(([id, p]) => [id, p.key]) : null,
+              },
+            },
+            // Le niveau du personnage règle le curseur ; sous 60, on regarde les donjons.
+            ...(got.level ? { level: got.level, content: got.level < 60 ? 'dungeon' : state.content } : {}),
           });
+          notice = '';
           draft = '';
           render();
         },
@@ -273,7 +327,9 @@ export function mineView({ data, index, spec, slug, render }, page = 'gear') {
         onclick: () => {
           const gear = { ...state.gear };
           delete gear[slug];
-          setState({ gear });
+          const profiles = { ...state.profiles };
+          delete profiles[slug];
+          setState({ gear, profiles });
           render();
         },
       }, 'Effacer mon équipement')));
@@ -288,17 +344,22 @@ export function mineView({ data, index, spec, slug, render }, page = 'gear') {
   if (!ids.length) {
     return [
       h('p', { class: 'lead' }, 'Importe ton équipement pour savoir quels objets chercher en priorité et ce qu\'ils t\'apportent.'),
-      h('p', { class: 'muted' }, 'Tu peux aussi chercher ton personnage dans « Mes persos », en haut de la page.'),
+      h('p', { class: 'muted' }, 'L\'import en jeu donne aussi ton niveau et tes métiers. La recherche dans « Mes ' +
+        'persos » passe par l\'armurerie, qui bloque souvent les recherches automatiques.'),
+      notice && h('p', { class: 'warn' }, notice),
       importer,
     ];
   }
 
+  const slots = profileOf(slug)?.slots;
+  const placed = slots ? new Map(slots.map(([id, key]) => [id, { key, name: `Objet ${id}` }])) : undefined;
   const plan = planView({
-    data, index, spec, ids, level: effectiveLevel(), content: state.content, requester: myMember()?.id, redraw: render,
+    data, index, spec, ids, placed, level: effectiveLevel(), content: state.content, requester: myMember()?.id, redraw: render,
     page, upgradesHref: `#/${slug}/upgrades?spec=${encodeURIComponent(spec.name)}`,
   });
   if (page === 'upgrades') return plan;
   return [
+    profileView(slug, render),
     state.stats[slug] && h('p', {}, h('strong', {}, 'Tes statistiques en jeu : '),
       STAT_LABELS.map((name, i) => `${name} ${Math.round(state.stats[slug][i] * 10) / 10}`).join(' · ')),
     ...plan,

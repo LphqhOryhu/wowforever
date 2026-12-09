@@ -41,6 +41,17 @@ export function parseCharacterPage(html) {
   };
 }
 
+/**
+ * La réponse est la page d'attente de la protection anti-robot (Cloudflare) au lieu de la fiche : le site refuse
+ * les recherches automatiques. On ne la contourne pas.
+ */
+export function isChallenge(status, headers, body = '') {
+  if (headers?.get?.('cf-mitigated') === 'challenge') return true;
+  return (status === 403 || status === 503) && /<title>Just a moment\.\.\.<\/title>|challenge-platform/i.test(body);
+}
+export const CHALLENGE_MESSAGE = 'L’armurerie bloque les recherches automatiques (protection anti-robot) : importe ' +
+  'ton personnage en jeu, dans l’onglet « Mon équipement » de ta classe.';
+
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const cache = new Map();
 let queue = Promise.resolve();
@@ -64,9 +75,10 @@ export function lookup(region, mode, name) {
       throw fail(502, 'L’armurerie ne répond pas.');
     }
     if (new URL(res.url).hostname !== HOST) throw fail(502, 'Réponse inattendue de l’armurerie.');
+    const html = await res.text();
+    if (isChallenge(res.status, res.headers, html.slice(0, 20_000))) throw fail(503, CHALLENGE_MESSAGE);
     if (res.status === 404) throw fail(404, 'Personnage introuvable sur cette région et ce mode.');
     if (!res.ok) throw fail(502, `L’armurerie a répondu ${res.status}.`);
-    const html = await res.text();
     const character = html.length < 3_000_000 && parseCharacterPage(html);
     if (!character) throw fail(502, 'Personnage introuvable, ou la page de l’armurerie a changé de forme.');
     const value = { ...character, region, mode };
