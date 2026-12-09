@@ -92,11 +92,15 @@ personnage nu (sans talent, forme, sort, buff, enchantement ni effet « Équipé
   100 correspond au meilleur équipement accessible selon l'indice, cherché emplacement par emplacement ;
 - l'**ennemi** choisi (normal de ton niveau, élite +2, boss de raid 63) fixe la réduction par l'armure, ce qu'il évite
   de tes attaques et ses dégâts bruts par seconde (estimés, modifiables) pour le **temps de survie** sans soin ;
-- les KPI de l'équipement porté face à l'équipement idéal, puis la **variation** de chaque KPI et de l'indice objet par
-  objet, avec un tri au choix ;
+- six KPI principaux de l'équipement porté face à l'équipement idéal, les autres dans un panneau replié, puis la
+  **variation** de chaque KPI et de l'indice objet par objet, avec un tri au choix ;
 - **Tester un équipement** : un objet par emplacement (listes des objets accessibles, numéros collés pour les autres),
   en partant de l'équipement porté, de l'idéal ou de rien ; l'indice et tous les KPI sont comparés à l'équipement porté ;
 - une **base nue** relevée en jeu par une macro (PV, armure, esquive, puissance d'attaque), estimée sinon.
+
+Le test, la comparaison par emplacement et les réglages (poids, base nue) sont des panneaux repliables qui restent
+ouverts quand la page se redessine. La liste « Gain de chaque amélioration », par poids de statistiques, n'est pas
+montrée au druide tank : le bilan selon l'indice la remplace.
 
 Formules de WoW Classic (`public/lib/tank.js`), non confirmées sur Forever, avec les scores de Forever convertis aux
 valeurs du niveau 60 (12 d'esquive = 1 %, 10 de toucher = 1 %, 14 de critique = 1 %).

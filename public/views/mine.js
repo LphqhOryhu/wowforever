@@ -49,14 +49,15 @@ function tankIntro(tank, level, content) {
   const total = COMPONENTS.reduce((sum, [k]) => sum + (tank.weights[k] || 0), 0) || 1;
   return [
     h('p', { class: 'muted' },
-      `Indice tank : 100 pour le meilleur équipement accessible au niveau ${level} ` +
-      `(${content === 'raid' ? 'raid compris' : 'hors raid'}) selon cet indice, face à l'ennemi choisi dans le ` +
-      'simulateur plus bas. Statistiques des objets seules, personnage nu. Chaque emplacement est noté par ce que ' +
-      'ton objet apporte à l\'indice face à ce qu\'y apporterait l\'objet idéal : 100 si tu le portes déjà.'),
-    h('p', {}, COMPONENTS.flatMap(([k, name], i) => {
+      `Indice tank : 100 = le meilleur équipement accessible au niveau ${level} ` +
+      `(${content === 'raid' ? 'raid compris' : 'hors raid'}), face à l'ennemi choisi dans le simulateur.`),
+    h('div', { class: 'chips' }, COMPONENTS.map(([k, name]) => {
       const r = componentRatio(k, now, tank.index.maxima[k]);
-      return [i > 0 && ' · ', `${name} ${Math.round((100 * (tank.weights[k] || 0)) / total)} % : `,
-        h('b', {}, r === null ? '—' : `${Math.round(100 * r)}/100`)];
+      const pct = r === null ? null : Math.round(100 * r);
+      return h('span', {
+        class: `chip ${pct === null ? '' : grade(pct)}`,
+        title: `Poids ${Math.round((100 * (tank.weights[k] || 0)) / total)} %`,
+      }, name.replace(/ \(menace\)$/, ''), ' ', h('b', {}, pct === null ? '—' : String(pct)));
     })),
   ];
 }
@@ -128,6 +129,40 @@ function reportView({ data, report, level, content, index, tank, sourceOf, reque
   ];
 }
 
+/** Objets portés absents des données de la classe. */
+function unknownWarning(unknown, placed) {
+  if (!unknown.length) return null;
+  const s = unknown.length > 1 ? 's' : '';
+  return h('p', { class: 'warn' },
+    `${unknown.length} objet${s} non reconnu${s} (${unknown.map((id) => placed?.get(id)?.name || id).join(', ')}) : ` +
+    `absent${s} des données de cette classe. ` + (placed
+      ? 'Leur emplacement n\'est pas comparé et leur score manque au total, donc les % sont un peu surestimés.'
+      : 'Leur emplacement peut apparaître vide.'));
+}
+
+/** Gain de chaque amélioration, selon les poids de statistiques de ForeverDB. */
+function improvementsView({ plan, known, level, content, unknown, placed, tickets, row }) {
+  return [
+    h('h2', {}, 'Gain de chaque amélioration'),
+    h('p', { class: 'lead' },
+      `${known.length} objet${known.length > 1 ? 's' : ''} reconnu${known.length > 1 ? 's' : ''}, au niveau ${level} ` +
+      `(${content === 'raid' ? 'raid' : 'donjons'}). Ton score d'équipement : ${fmt(plan.total)}.`),
+    unknownWarning(unknown, placed),
+    plan.upgrades.length
+      ? h('section', { class: 'slot' },
+        h('h3', {}, 'Prochains objets, du plus utile au moins utile'),
+        h('p', { class: 'muted' },
+          `Chaque pourcentage est la hausse de ton score d'équipement si tu prends cet objet. Tout prendre : ` +
+          `${percent(plan.pct)}. Estimation avec les poids de statistiques de ForeverDB, pas une simulation.`),
+        h('ol', { class: 'upgrades' }, plan.upgrades.slice(0, 15).map(row)))
+      : h('p', {}, 'Aucun objet de la liste ne dépasse ton équipement avec ces filtres.'),
+    tickets && plan.crafts.length > 0 && h('section', { class: 'slot' },
+      h('h3', {}, 'À demander à un artisan de la guilde'),
+      h('p', { class: 'muted' }, 'Le meilleur objet fabricable pour chaque emplacement, du plus utile au moins utile.'),
+      h('ol', { class: 'upgrades' }, plan.crafts.slice(0, 8).map(row))),
+  ];
+}
+
 /**
  * L'équipement reconnu d'un personnage et ses prochaines améliorations.
  * ids : numéros des objets portés ; level et content (« dungeon » ou « raid ») fixent ce qui est accessible.
@@ -175,28 +210,9 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
     }),
     // Pour le druide tank : indicateurs calculés sur les seules statistiques des objets.
     ...(tank ? tankView({ data, spec, slots, redraw, options: filters }) : []),
-    h('h2', {}, 'Gain de chaque amélioration'),
-    h('p', { class: 'lead' },
-      `${known.length} objet${known.length > 1 ? 's' : ''} reconnu${known.length > 1 ? 's' : ''}, au niveau ${level} ` +
-      `(${content === 'raid' ? 'raid' : 'donjons'}). Ton score d'équipement : ${fmt(plan.total)}.`),
-    unknown.length > 0 && h('p', { class: 'warn' },
-      `${unknown.length} objet${unknown.length > 1 ? 's' : ''} non reconnu${unknown.length > 1 ? 's' : ''} ` +
-      `(${unknown.map((id) => placed?.get(id)?.name || id).join(', ')}) : absent${unknown.length > 1 ? 's' : ''} ` +
-      'des données de cette classe. ' + (placed
-        ? 'Leur emplacement n\'est pas comparé et leur score manque au total, donc les % sont un peu surestimés.'
-        : 'Leur emplacement peut apparaître vide.')),
-    plan.upgrades.length
-      ? h('section', { class: 'slot' },
-        h('h3', {}, 'Prochains objets, du plus utile au moins utile'),
-        h('p', { class: 'muted' },
-          `Chaque pourcentage est la hausse de ton score d'équipement si tu prends cet objet. Tout prendre : ` +
-          `${percent(plan.pct)}. Estimation avec les poids de statistiques de ForeverDB, pas une simulation.`),
-        h('ol', { class: 'upgrades' }, plan.upgrades.slice(0, 15).map(row)))
-      : h('p', {}, 'Aucun objet de la liste ne dépasse ton équipement avec ces filtres.'),
-    tickets && plan.crafts.length > 0 && h('section', { class: 'slot' },
-      h('h3', {}, 'À demander à un artisan de la guilde'),
-      h('p', { class: 'muted' }, 'Le meilleur objet fabricable pour chaque emplacement, du plus utile au moins utile.'),
-      h('ol', { class: 'upgrades' }, plan.crafts.slice(0, 8).map(row))),
+    // Pour le druide tank, le bilan selon l'indice remplace la liste par poids de statistiques.
+    ...(tank ? [] : improvementsView({ plan, known, level, content, unknown, placed, tickets, row })),
+    tank && unknownWarning(unknown, placed),
     h('p', { class: 'muted' }, 'Statistiques de ton équipement : ',
       totals(known.map((id) => data.items[id])).map(([stat, value]) => `${STAT_NAMES[stat] || stat} ${value}`)
         .join(' · '),

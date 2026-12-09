@@ -30,6 +30,14 @@ const ratioText = (key, kpis, maxima) => {
   const r = componentRatio(key, kpis, maxima[key]);
   return r === null ? '—' : `${Math.round(100 * r)}/100`;
 };
+// Indicateurs montrés d'emblée ; les autres sont repliés.
+const MAIN_KPIS = ['survival', 'dealt', 'incoming', 'hp', 'ehp', 'avoidance'];
+// Panneaux repliables : leur état ouvert ou fermé survit aux redessins de la page.
+const opened = new Set();
+const panel = (key, title, content) => h('details', {
+  class: 'panel', open: opened.has(key),
+  ontoggle: (e) => (e.target.open ? opened.add(key) : opened.delete(key)),
+}, h('summary', {}, title), h('div', { class: 'panel-body' }, content));
 const grade = (pct) => (pct >= 90 ? 'good' : pct >= 60 ? 'mid' : 'low');
 
 // Lignes de l'équipement à tester : [emplacement, rang dans la paire].
@@ -78,7 +86,6 @@ function testView({ data, choices, worn, ideal, index, kpiOptions, test, save })
   };
 
   return [
-    h('h3', {}, 'Tester un équipement'),
     h('p', { class: 'muted' },
       'Choisis un objet par emplacement, ou pars de ton équipement ou de l\'équipement idéal et change ce que tu ' +
       'veux. Les listes donnent les objets accessibles à ce niveau avec tes filtres ; des numéros collés peuvent ' +
@@ -199,42 +206,60 @@ export function tankView({ data, spec, slots, options, redraw }) {
     .map((item) => ({ item, delta: deltaOf(item) }))
     .sort((a, b) => sense * (b.delta[settings.sort] - a.delta[settings.sort]))
     .slice(0, 12);
-  const columns = [['index', 'Indice'], ...KPIS.filter(([k]) =>
-    ['survival', 'dealt', 'incoming', 'hp', 'taken', 'avoidance', 'armor', 'regen'].includes(k)).map(([k, n]) => [k, n])];
+  const columns = [['index', 'Indice'], ...KPIS.filter(([k]) => MAIN_KPIS.includes(k)).map(([k, n]) => [k, n])];
 
   const number = (label, value, placeholder, onchange) => h('label', {}, h('span', {}, label),
     h('input', { type: 'number', min: 0, step: 'any', value: value ?? '', placeholder, onchange: (e) => onchange(Number(e.target.value) || 0) }));
-  const total = COMPONENTS.reduce((sum, [k]) => sum + (weights[k] || 0), 0) || 1;
   const source = (item) => sortedSources(item, options.content)[0];
   const sourceLine = (item) => {
     const s = source(item);
     return h('small', {}, s ? s.text : 'Provenance inconnue', s && sourceTag(s.label));
   };
 
+  const kpiCard = ([k, name, , , , help]) => h('div', { class: 'kpi', title: help },
+    h('span', {}, name),
+    h('b', {}, fmtKpi(k, now[k])),
+    h('small', { class: tone(k, idealKpis[k] - now[k]) }, `idéal : ${fmtKpi(k, idealKpis[k])}`));
+
   return [
     h('h2', {}, 'Simulateur tank'),
-    h('section', {},
-      h('div', {},
-        h('h3', {}, `Indice tank : ${Math.round(index.score)}/100`),
-        h('p', { class: 'muted' },
-          `100 : le meilleur équipement accessible au niveau ${level} selon cet indice (liste plus bas). Chaque ` +
-          'composante est rapportée au maximum qu\'on peut atteindre sur elle seule, puis pondérée. Statistiques des ' +
-          'objets seules, personnage nu : sans talent, forme d\'ours, sort, buff, enchantement ni effet « Équipé » ou ' +
-          '« Utiliser ». Formules de WoW Classic, non confirmées sur Forever.'),
-        h('p', {}, COMPONENTS.flatMap(([k, name], i) => [i > 0 && ' · ',
-          `${name} ${Math.round((100 * (weights[k] || 0)) / total)} % : `,
-          h('b', {}, ratioText(k, now, index.maxima))])))),
+    h('p', { class: 'muted' },
+      'Statistiques des objets seules, personnage nu : sans talent, forme d\'ours, buff, enchantement ni effet ' +
+      '« Équipé ». Formules de WoW Classic, non confirmées sur Forever. Survole un indicateur pour sa formule.'),
     h('div', { class: 'controls' },
       select('Ennemi', settings.attacker, ENEMIES, (v) => save({ attacker: v, dps: 0 })),
       number(`Ses dégâts bruts / s (niveau ${enemyLevel})`, settings.dps || undefined, String(Math.round(dps)),
         (v) => save({ dps: v }))),
-    h('details', {},
-      h('summary', {}, 'Poids de l\'indice'),
+    h('div', { class: 'kpis' }, KPIS.filter(([k]) => MAIN_KPIS.includes(k)).map(kpiCard)),
+    panel('kpis', `Autres indicateurs (${KPIS.length - MAIN_KPIS.length})`,
+      h('div', { class: 'kpis' }, KPIS.filter(([k]) => !MAIN_KPIS.includes(k)).map(kpiCard))),
+    panel('test', 'Tester un équipement', testView({
+      data, choices, worn, ideal, index, kpiOptions, test: settings.test || {}, save,
+    })),
+    panel('compare', 'Comparer les objets d\'un emplacement', [
+      h('div', { class: 'controls' },
+        select('Emplacement', slotKey, SLOTS.map((s) => [s.key, s.label]), (v) => save({ slot: v })),
+        select('Trier par', settings.sort, [['index', 'Indice tank'], ...KPIS.map(([k, name]) => [k, name])],
+          (v) => save({ sort: v }))),
+      h('p', { class: 'muted' }, owned.length
+        ? ['Tu portes ', owned.flatMap((item, i) => [i > 0 && ' et ', itemLink(item)]),
+          '. Chaque ligne montre ce qui change si tu le remplaces par cet objet. Indice : points sur 100.']
+        : 'Emplacement vide : chaque ligne montre ce que l\'objet ajoute. Indice : points sur 100.'),
+      candidates.length
+        ? h('div', { class: 'table-wrap' }, h('table', { class: 'deltas' },
+          h('thead', {}, h('tr', {}, h('th', {}, 'Objet'), columns.map(([k, name]) =>
+            h('th', { class: k === settings.sort ? 'sorted' : '' }, name)))),
+          h('tbody', {}, candidates.map(({ item, delta }) => h('tr', {},
+            h('td', {}, itemLink(item, { colored: true }), sourceLine(item)),
+            columns.map(([k]) => h('td', { class: tone(k, delta[k]) }, fmtKpi(k, delta[k], true))))))))
+        : h('p', { class: 'muted' }, 'Aucun objet accessible pour cet emplacement avec ces filtres.'),
+    ]),
+    panel('settings', 'Réglages : poids de l\'indice et base nue', [
+      h('h3', {}, 'Poids de l\'indice'),
       h('div', { class: 'controls' }, COMPONENTS.map(([k, name]) =>
         number(name, weights[k], String(weights0[k]), (v) => save({ weights: { ...weights, [k]: v } })))),
-      h('p', {}, h('button', { class: 'build', onclick: () => save({ weights: weights0 }) }, 'Poids par défaut'))),
-    h('details', {},
-      h('summary', {}, 'Base nue'),
+      h('p', {}, h('button', { class: 'build', onclick: () => save({ weights: weights0 }) }, 'Poids par défaut')),
+      h('h3', {}, 'Base nue'),
       h('p', { class: 'muted' },
         `Sans saisie, le site estime ton personnage nu : ${base.hp} PV et ${base.ap} de puissance d'attaque au niveau ` +
         `${level}, 0 d'armure et d'esquive. Pour partir de tes vrais chiffres, déshabille-toi, quitte les formes, ` +
@@ -244,41 +269,7 @@ export function tankView({ data, spec, slots, options, redraw }) {
       h('div', { class: 'controls' },
         ...[['hp', 'PV nu'], ['armor', 'Armure nue'], ['dodge', 'Esquive nue (%)'], ['ap', 'Puissance d\'attaque nue']]
           .map(([k, label]) => number(label, settings.base[k] || undefined, String(defaultBase(level)[k]),
-            (v) => save({ base: { ...settings.base, [k]: v } }))))),
-    h('h3', {}, 'Ton équipement face à l\'équipement idéal'),
-    h('div', { class: 'kpis' }, KPIS.map(([k, name, , , , help]) => h('div', { class: 'kpi', title: help },
-      h('span', {}, name),
-      h('b', {}, fmtKpi(k, now[k])),
-      h('small', { class: tone(k, idealKpis[k] - now[k]) },
-        `idéal : ${fmtKpi(k, idealKpis[k])}`)))),
-    h('h3', {}, 'Équipement idéal selon l\'indice'),
-    h('div', { class: 'table-wrap' }, h('table', { class: 'deltas' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Emplacement'), h('th', {}, 'Objet idéal'), h('th', {}, 'Tu portes'))),
-      h('tbody', {}, Object.entries(ideal).filter(([, list]) => list.length).map(([k, list]) => h('tr', {},
-        h('td', {}, slotName(k)),
-        h('td', {}, list.map((item) => h('div', {}, itemLink(item, { colored: true }), sourceLine(item)))),
-        h('td', {}, (worn[k] || []).length
-          ? worn[k].map((item) => h('div', { class: list.includes(item) ? 'new' : '' }, itemLink(item)))
-          : h('span', { class: 'muted' }, '—'))))))),
-    ...testView({
-      data, choices, worn, ideal, index, kpiOptions, test: settings.test || {}, save,
-    }),
-    h('h3', {}, 'Variation des indicateurs, objet par objet'),
-    h('div', { class: 'controls' },
-      select('Emplacement', slotKey, SLOTS.map((s) => [s.key, s.label]), (v) => save({ slot: v })),
-      select('Trier par', settings.sort, [['index', 'Indice tank'], ...KPIS.map(([k, name]) => [k, name])],
-        (v) => save({ sort: v }))),
-    h('p', { class: 'muted' }, owned.length
-      ? ['Tu portes ', owned.flatMap((item, i) => [i > 0 && ' et ', itemLink(item)]),
-        '. Chaque ligne montre ce qui change si tu le remplaces par cet objet. Indice : points sur 100.']
-      : 'Emplacement vide : chaque ligne montre ce que l\'objet ajoute. Indice : points sur 100.'),
-    candidates.length
-      ? h('div', { class: 'table-wrap' }, h('table', { class: 'deltas' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Objet'), columns.map(([k, name]) =>
-          h('th', { class: k === settings.sort ? 'sorted' : '' }, name)))),
-        h('tbody', {}, candidates.map(({ item, delta }) => h('tr', {},
-          h('td', {}, itemLink(item, { colored: true }), sourceLine(item)),
-          columns.map(([k]) => h('td', { class: tone(k, delta[k]) }, fmtKpi(k, delta[k], true))))))))
-      : h('p', { class: 'muted' }, 'Aucun objet accessible pour cet emplacement avec ces filtres.'),
+            (v) => save({ base: { ...settings.base, [k]: v } })))),
+    ]),
   ];
 }

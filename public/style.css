@@ -116,7 +116,7 @@ article.product details.ticket { margin-top: auto; }
 details.ticket { margin: 4px 0; }
 details.ticket summary { color: var(--accent); font-size: 13px; padding: 2px 0; }
 .gain { min-width: 76px; color: var(--good); font-size: 16px; font-variant-numeric: tabular-nums; }
-input[type="text"] { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font: inherit; }
+input[type="text"], input[type="number"] { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font: inherit; }
 .class-grid article h3 a { text-decoration: none; }
 textarea { width: 100%; max-width: 720px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: inherit; }
 button.build { padding: 5px 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font: inherit; }
@@ -224,3 +224,12 @@ table.deltas th.sorted { color: var(--accent); }
 td.muted { font-size: inherit; }
 .test-gear { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 12px; }
 .test-gear select { width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); font-size: 13px; }
+.chip b { margin-left: 2px; }
+.chip.good b { color: var(--good); } .chip.mid b { color: var(--accent); } .chip.low b { color: var(--warn); }
+details.panel { margin: 10px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+details.panel > summary { padding: 10px 14px; font-weight: 600; }
+details.panel[open] > summary { border-bottom: 1px solid var(--line); }
+.panel-body { padding: 4px 14px 12px; }
+table.deltas td:first-child { min-width: 240px; }
