@@ -18,6 +18,8 @@ const STATS = [
 
 const idOf = memberId;
 const recent = new Map();
+// Niveau visé par personnage, le temps de la visite : son niveau actuel par défaut.
+const targets = new Map();
 let message = '';
 let search = { region: 'us', mode: 'normal', name: '' };
 
@@ -128,11 +130,12 @@ async function detailView(id) {
       root.replaceChildren(h('p', { class: 'warn' }, 'Personnage inconnu : cherche-le d\'abord.'));
       return;
     }
-    const [data] = await Promise.all([load(char.cls), loadGuild()]);
+    const [data, index] = await Promise.all([load(char.cls), load('index'), loadGuild()]);
     if (mine !== ticket) return;
     const spec = data.specs.find((s) => s.name === char.spec) || data.specs[0];
     const isPinned = Boolean(pinned(id));
-    const level = Math.max(10, char.level);
+    const current = Math.max(10, char.level);
+    const level = Math.max(current, targets.get(id) ?? current);
     const content = level < 60 ? 'dungeon' : state.content;
     const remember = (patch) => {
       Object.assign(char, patch);
@@ -154,6 +157,16 @@ async function detailView(id) {
             remember({ spec: name });
             draw();
           }),
+        current < 60 && h('label', { class: 'level' },
+          h('span', {}, 'Niveau visé ', h('output', {}, String(level))),
+          h('input', {
+            type: 'range', min: current, max: 60, value: level, 'aria-label': 'Niveau visé',
+            oninput: (e) => (e.target.previousElementSibling.lastChild.textContent = e.target.value),
+            onchange: (e) => {
+              targets.set(id, Number(e.target.value));
+              draw();
+            },
+          })),
         level >= 60 && h('div', { class: 'segmented', role: 'group', 'aria-label': 'Contenu' },
           [['dungeon', 'Donjons'], ['raid', 'Raid']].map(([value, text]) => h('button', {
             'aria-pressed': String(content === value),
@@ -202,7 +215,7 @@ async function detailView(id) {
         }, 'Ajouter à la guilde')),
       stats.length > 0 && h('p', {}, h('strong', {}, 'Statistiques en jeu : '), stats.join(' · ')),
       ...planView({
-        data, spec, level, content,
+        data, index, spec, level, content,
         // Une demande de craft se fait pour un personnage de la guilde.
         requester: guild.state?.members.some((m) => m.id === id) ? id : null,
         // Chemise et tabard ne comptent pas ; les autres objets sont rangés selon l'emplacement de l'armurerie.

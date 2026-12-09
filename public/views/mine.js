@@ -1,9 +1,9 @@
 // Mon équipement : import des objets portés, puis les prochains objets à aller chercher, avec leur gain en %.
-import { assign, MACROS, parseIds, parseStats, STAT_LABELS, upgradePlan } from '../lib/character.js';
+import { assign, gearReport, MACROS, parseIds, parseStats, shoppingList, STAT_LABELS, upgradePlan } from '../lib/character.js';
 import { SLOTS, scoreItem, STAT_NAMES, weightsProfile } from '../lib/gear.js';
 import { effectiveLevel, setState, state } from '../state.js';
 import { guild, myMember } from '../guild.js';
-import { craftOf } from '../lib/guild-rules.js';
+import { craftOf, CRAFTS } from '../lib/guild-rules.js';
 import { fmt, h, itemLink, sortedSources, sourceTag } from '../ui.js';
 import { ticketBox } from './ticket.js';
 
@@ -21,12 +21,99 @@ function totals(items) {
 const percent = (v) => `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
 const slotLabel = (key) => SLOTS.find((s) => s.key === key).label;
 
+const REPORT_LABELS = {
+  finger: ['Anneau 1', 'Anneau 2'], trinket: ['Bijou 1', 'Bijou 2'], weapons: 'Armes', ranged: 'Distance / relique',
+};
+const reportLabel = (row) => {
+  const name = REPORT_LABELS[row.key];
+  if (Array.isArray(name)) return name[row.pair];
+  return name || slotLabel(row.key).replace(/ \(2\)$/, '');
+};
+// Couleur d'une note sur 100 : vert dès 90, orange sous 60.
+const grade = (pct) => (pct >= 90 ? 'good' : pct >= 60 ? 'mid' : 'low');
+const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
+
+/** Nom d'une instance (donjon ou raid) d'après son identifiant. */
+function instanceLabel(index, inst) {
+  const d = index?.dungeons.find((x) => x.id === inst);
+  if (d) return { text: d.fr || d.name, href: `#/dungeons/${d.id}` };
+  const r = index?.raids.find((x) => x.instance === inst);
+  return r ? { text: r.fr || r.name, href: `#/raids/${r.key}` } : { text: `Instance ${inst}` };
+}
+
+/** Bilan : note sur 100, note de chaque emplacement et ce qu'il reste à aller chercher. */
+function reportView({ data, report, level, content, index, sourceOf, requester }) {
+  const tile = (row) => {
+    const own = row.own.map((id) => data.items[id]);
+    const better = row.targets.map((t) => t.item);
+    return h('div', { class: `tile ${row.unknown ? 'unknown' : grade(row.pct)}` },
+      h('div', { class: 'tile-head' },
+        h('span', {}, reportLabel(row)),
+        h('b', {}, row.unknown ? '?' : `${row.pct}`)),
+      h('div', { class: 'bar' }, h('i', { style: `width:${row.unknown ? 0 : row.pct}%` })),
+      own.length
+        ? h('small', {}, own.flatMap((item, i) => [i > 0 && ' + ', itemLink(item)]))
+        : h('small', {}, row.unknown ? 'Objet inconnu des données' : 'Vide'),
+      better.length > 0 && h('small', { class: 'next' }, '→ ', better.flatMap((item, i) => [i > 0 && ' + ', itemLink(item)])));
+  };
+  const list = shoppingList(report, sourceOf);
+  const entry = (e, extra) => h('li', {},
+    h('div', { class: 'item-main' },
+      itemLink(e.item, { colored: true }),
+      h('small', {}, `${reportLabel(e.row)} · ${e.row.pct}/100 aujourd'hui`, extra ? ` · ${extra}` : '',
+        e.source && sourceTag(e.source.label)),
+      requester && guild.state && craftOf(e.item) && ticketBox(e.item, requester)));
+  // Boss qui le laisse tomber, ou nom de la quête de donjon.
+  const where = (source) => (source.k === 'Q'
+    ? `quête « ${source.text.split(' : ').slice(1).join(' : ').replace(/ dès le niveau.*$/, '')} »`
+    : source.text.split(',')[0]);
+  const matName = (id) => data.reagents?.[id] ? (data.reagents[id].fr || data.reagents[id].name) : `Objet ${id}`;
+
+  return [
+    h('section', { class: 'report' },
+      h('div', { class: `score ${grade(report.score)}` },
+        h('b', {}, String(report.score)), h('span', {}, '/100')),
+      h('div', {},
+        h('h2', {}, 'Bilan de ton équipement'),
+        h('p', { class: 'muted' },
+          `Proximité avec le meilleur équipement accessible au niveau ${level} (${content === 'raid' ? 'raid compris' : 'hors raid'}), ` +
+          'pour ta spécialisation et ta faction, avec les provenances choisies. Chaque emplacement compte selon sa ' +
+          'valeur : une arme pèse plus qu\'un cou. Estimation par poids de statistiques, pas une simulation.'),
+        !report.rows.some((r) => r.key === 'trinket') && h('p', { class: 'muted' },
+          'Les bijoux ne sont pas notés : leurs effets « Équipé » et « Utiliser » ne sont pas chiffrés.'),
+        report.weakest.length > 0 && h('p', {}, h('strong', {}, 'Points faibles : '),
+          report.weakest.flatMap((r, i) => [i > 0 && ' · ', `${reportLabel(r)} ${r.pct}/100`])))),
+    h('div', { class: 'tiles' }, report.rows.map(tile)),
+    list.count > 0 && h('section', {},
+      h('h2', {}, `À aller chercher : ${plural(list.count, 'objet')}`),
+      h('div', { class: 'slots' },
+        list.instances.map(({ inst, entries }) => {
+          const place = instanceLabel(index, inst);
+          return h('section', { class: 'slot' },
+            h('h3', {}, place.href ? h('a', { href: place.href }, place.text) : place.text,
+              ` · ${plural(entries.length, 'objet')}`),
+            h('ul', { class: 'upgrades' }, entries.map((e) => entry(e, where(e.source)))));
+        }),
+        list.crafts.length > 0 && h('section', { class: 'slot' },
+          h('h3', {}, `Artisanat · ${plural(list.crafts.length, 'objet')}`),
+          h('ul', { class: 'upgrades' }, list.crafts.map((e) =>
+            entry(e, `${CRAFTS[e.source.profession] || e.source.profession} ${e.source.skill}`))),
+          list.mats.length > 0 && [
+            h('p', { class: 'muted' }, 'Matériaux pour tout fabriquer :'),
+            h('ul', { class: 'mats' }, list.mats.map(([id, count]) =>
+              h('li', {}, h('b', {}, `${count} ×`), ' ', matName(id))))]),
+        list.others.length > 0 && h('section', { class: 'slot' },
+          h('h3', {}, `Quêtes, marchands et autres · ${plural(list.others.length, 'objet')}`),
+          h('ul', { class: 'upgrades' }, list.others.map((e) => entry(e, e.source?.text || 'Provenance inconnue')))))),
+  ];
+}
+
 /**
  * L'équipement reconnu d'un personnage et ses prochaines améliorations.
  * ids : numéros des objets portés ; level et content (« dungeon » ou « raid ») fixent ce qui est accessible.
  * requester : personnage de la guilde qui reçoit les objets, pour proposer d'ouvrir une demande de craft.
  */
-export function planView({ data, spec, ids, level, content, placed, requester }) {
+export function planView({ data, spec, ids, level, content, placed, requester, index }) {
   const { slots, unknown } = assign(data, ids);
   const known = Object.values(slots).flat();
   const w = spec.weights[weightsProfile(content === 'raid' ? 60 : level)];
@@ -34,6 +121,10 @@ export function planView({ data, spec, ids, level, content, placed, requester })
   const opaque = {};
   for (const id of unknown) if (placed?.get(id)) opaque[placed.get(id).key] = (opaque[placed.get(id).key] || 0) + 1;
   const plan = upgradePlan(data, spec.name, slots, {
+    level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly,
+  }, opaque);
+
+  const report = gearReport(data, spec.name, slots, {
     level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly,
   }, opaque);
 
@@ -54,6 +145,11 @@ export function planView({ data, spec, ids, level, content, placed, requester })
   };
 
   return [
+    ...reportView({
+      data, report, level, content, index, requester: tickets && requester,
+      sourceOf: (item) => sortedSources(item, content)[0],
+    }),
+    h('h2', {}, 'Gain de chaque amélioration'),
     h('p', { class: 'lead' },
       `${known.length} objet${known.length > 1 ? 's' : ''} reconnu${known.length > 1 ? 's' : ''}, au niveau ${level} ` +
       `(${content === 'raid' ? 'raid' : 'donjons'}). Ton score d'équipement : ${fmt(plan.total)}.`),
@@ -87,7 +183,7 @@ export function planView({ data, spec, ids, level, content, placed, requester })
   ];
 }
 
-export function mineView({ data, spec, slug, render }) {
+export function mineView({ data, index, spec, slug, render }) {
   const ids = state.gear[slug] || [];
 
   const box = h('textarea', {
@@ -137,7 +233,9 @@ export function mineView({ data, spec, slug, render }) {
   return [
     state.stats[slug] && h('p', {}, h('strong', {}, 'Tes statistiques en jeu : '),
       STAT_LABELS.map((name, i) => `${name} ${Math.round(state.stats[slug][i] * 10) / 10}`).join(' · ')),
-    ...planView({ data, spec, ids, level: effectiveLevel(), content: state.content, requester: myMember()?.id }),
+    ...planView({
+      data, index, spec, ids, level: effectiveLevel(), content: state.content, requester: myMember()?.id,
+    }),
     h('details', {}, h('summary', {}, 'Importer à nouveau'), importer),
   ];
 }

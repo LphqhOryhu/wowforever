@@ -163,7 +163,7 @@ function describeSource(p) {
     case 'R': source.text = `Rare : ${creature(p[2])}${pct(p[3])}`; break;
     case 'm': source.text = `Butin sur ${creature(p[2])}${pct(p[3])}`; break;
     case 'c':
-      Object.assign(source, { profession: p[1], skill: Number(p[2]) || 1 });
+      Object.assign(source, { profession: p[1], skill: Number(p[2]) || 1, mats: french.reagents(p[3]) });
       source.text = `Fabriqué : ${PROFESSIONS[p[1]] || p[1]}${Number(p[2]) > 1 ? ` ${p[2]}` : ''}`; break;
     case 'w': source.text = `Butin mondial${Number(p[1]) > 0 ? ` (monstres ${p[1]}-${p[2] || p[1]})` : ''}`; break;
     case 'o': source.text = `Trouvé dans : ${p[1]}`; break;
@@ -257,6 +257,17 @@ function buildItem(id) {
 }
 
 // ---------------------------------------------------------------- classes
+
+/** Noms des matériaux des objets fabriqués : identifiant -> { name, fr }. */
+function reagentNames(items) {
+  const names = {};
+  for (const item of Object.values(items)) {
+    for (const s of item.sources || []) {
+      for (const [id] of s.mats || []) names[id] ||= french.itemLabel(id) || { name: `Objet ${id}` };
+    }
+  }
+  return names;
+}
 
 function parseFinder(text) {
   const specs = new Map();
@@ -515,6 +526,7 @@ for (const cls of CLASSES) {
     pools,
     items,
     trees,
+    reagents: reagentNames(items),
   };
   await writeFile(path.join(OUT, `${cls}.json`), JSON.stringify(data));
   for (const item of Object.values(items)) {

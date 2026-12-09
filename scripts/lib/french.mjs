@@ -1,5 +1,6 @@
 // Noms et textes officiels du client en français (tables exportées par wago.tools).
 // Les objets absents des tables de Forever sont repris de Classic Era quand leur nom anglais est identique.
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseCsv } from './csv.mjs';
@@ -59,6 +60,21 @@ export async function loadFrench(rawDir) {
     byEnglish('SpellItemEnchantment', 'Name_lang'),
   ]);
 
+  // Matériaux de chaque recette (sort -> [[objet, quantité]]). Table absente des téléchargements antérieurs : on
+  // s'en passe jusqu'au prochain « npm run fetch ».
+  const reagents = new Map();
+  const reagentFile = path.join(rawDir, 'wago', versions.forever, 'SpellReagents.enUS.csv');
+  if (existsSync(reagentFile)) {
+    const slots = [0, 1, 2, 3, 4, 5, 6, 7];
+    const rows = parseCsv(await readFile(reagentFile, 'utf8'),
+      ['SpellID', ...slots.map((n) => `Reagent_${n}`), ...slots.map((n) => `ReagentCount_${n}`)]);
+    for (const r of rows) {
+      const list = slots.map((n) => [Number(r[`Reagent_${n}`]), Number(r[`ReagentCount_${n}`])])
+        .filter(([id, count]) => id > 0 && count > 0);
+      if (list.length) reagents.set(Number(r.SpellID), list);
+    }
+  }
+
   // Pour un nom anglais sans identifiant : la traduction la plus fréquente parmi les sorts qui le portent.
   const candidates = new Map();
   for (const [id, row] of spellsEnglish) {
@@ -74,6 +90,14 @@ export async function loadFrench(rawDir) {
     versions,
     itemName: (id, english) =>
       matching(itemsEnglish, items, id, english) || matching(eraEnglish, eraItems, id, english),
+    /** Nom d'un objet d'après son seul identifiant : français si possible, sinon anglais. */
+    itemLabel: (id) => {
+      const english = itemsEnglish.get(id)?.Display_lang || eraEnglish.get(id)?.Display_lang;
+      return english && { name: english, fr: items.get(id)?.Display_lang || eraItems.get(id)?.Display_lang };
+    },
+    /** Matériaux de la recette (identifiant du sort), ou undefined. */
+    reagents: (spell) => reagents.get(Number(spell)),
+    hasReagents: reagents.size > 0,
     spellName: (id) => spells.get(id)?.Name_lang || undefined,
     /** Fait passer ce sort devant les homonymes (sorts de classe, rotations). */
     prefer(english, id) {

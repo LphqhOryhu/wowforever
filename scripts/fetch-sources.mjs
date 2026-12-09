@@ -19,6 +19,8 @@ const FOREVER_TABLES = {
   ItemSparse: ['enUS', 'frFR'], SpellName: ['enUS', 'frFR'], Spell: ['enUS', 'frFR'], TraitNodeEntry: ['frFR'],
   TraitDefinition: ['frFR'], DungeonEncounter: ['enUS', 'frFR'], Map: ['enUS', 'frFR'], UiMap: ['enUS', 'frFR'],
   Faction: ['enUS', 'frFR'], SpellItemEnchantment: ['enUS', 'frFR'], AreaTable: ['enUS', 'frFR'],
+  // Matériaux des recettes : sans texte, une seule langue suffit.
+  SpellReagents: ['enUS'],
 };
 // Noms d'objets que les tables de Forever ne contiennent pas.
 const CLASSIC_ERA_TABLES = { ItemSparse: ['enUS', 'frFR'] };

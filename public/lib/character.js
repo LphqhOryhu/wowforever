@@ -108,3 +108,119 @@ export function upgradePlan(data, specName, slots, options, opaque = {}) {
   crafts.sort((a, b) => b.gain - a.gain);
   return { total, upgrades, crafts, pct: upgrades.reduce((sum, u) => sum + u.pct, 0) };
 }
+
+// Emplacements du bilan : les anneaux et les bijoux comptent deux fois, les armes forment un seul ensemble.
+const REPORT_SLOTS = [
+  ['head'], ['neck'], ['shoulder'], ['back'], ['chest'], ['wrist'], ['hands'], ['waist'], ['legs'], ['feet'],
+  ['finger', 0], ['finger', 1], ['trinket', 0], ['trinket', 1], ['weapons'], ['ranged'],
+];
+
+/**
+ * Bilan d'équipement : pour chaque emplacement, la part du meilleur objet accessible que l'on porte (sur 100),
+ * et le score global, pondéré par la valeur de chaque emplacement (un cou compte moins qu'une arme).
+ * options : { level, side, content, sources, seenOnly }. opaque : emplacements portés mais inconnus.
+ * Les emplacements où rien ne se classe (bijoux souvent, faute d'effets chiffrés) ne comptent pas.
+ */
+export function gearReport(data, specName, slots, options, opaque = {}) {
+  const spec = data.specs.find((s) => s.name === specName);
+  const level = options.content === 'raid' ? 60 : options.level;
+  const w = spec.weights[weightsProfile(level)];
+  const scoreOf = (id) => scoreItem(data.items[id], w, data.token);
+  const ranked = (key) => rankSlot(data, key, { ...options, spec: specName, lookahead: 0 });
+
+  // Armes : l'ensemble porté (deux mains, ou main droite et main gauche) face au meilleur des deux ensembles.
+  const best2h = ranked('2h')[0];
+  const bestMh = ranked('mh')[0];
+  const bestOh = ranked('oh')[0];
+  const pairScore = (bestMh?.score || 0) + (bestOh?.score || 0);
+  const weaponTargets = (best2h?.score || 0) >= pairScore
+    ? [{ key: '2h', best: best2h }]
+    : [{ key: 'mh', best: bestMh }, { key: 'oh', best: bestOh }].filter((t) => t.best);
+  const wears2h = Boolean(slots['2h']?.length);
+
+  const rows = [];
+  for (const [key, n] of REPORT_SLOTS) {
+    if (key === 'weapons') {
+      const own = wears2h ? slots['2h'] : [...(slots.mh || []), ...(slots.oh || [])];
+      const best = weaponTargets.reduce((sum, t) => sum + t.best.score, 0);
+      if (!best) continue;
+      const unknown = opaque.mh || opaque.oh || opaque['2h'];
+      const owned = own.reduce((sum, id) => sum + scoreOf(id), 0);
+      rows.push({
+        key, own, best, owned: Math.min(owned, best), unknown: Boolean(unknown),
+        targets: weaponTargets.filter((t) => !own.includes(t.best.item.id)).map((t) => t.best),
+        bestItems: weaponTargets.map((t) => t.best),
+      });
+      continue;
+    }
+    const list = ranked(key);
+    // Pour une paire, le n-ième meilleur objet face au n-ième objet porté (du meilleur au moins bon).
+    const index = n ?? 0;
+    const best = list[index];
+    if (!best || best.score <= 0) continue;
+    const own = (slots[key] || []).map((id) => ({ id, score: scoreOf(id) })).sort((a, b) => b.score - a.score);
+    const mine = own[index];
+    // Objet à chercher. Pour une paire, les k meilleurs objets déjà portés occupent les k premières lignes ; les
+    // suivantes reçoivent, dans l'ordre, ceux du top 2 qui manquent.
+    const ownIds = own.map((o) => o.id);
+    const missing = list.slice(0, 2).filter((r) => !ownIds.includes(r.item.id));
+    const target = n === undefined ? (ownIds.includes(best.item.id) ? null : best) : missing[n - (2 - missing.length)];
+    rows.push({
+      key, pair: n, own: mine ? [mine.id] : [], best: best.score, owned: Math.min(mine?.score || 0, best.score),
+      // Porté mais inconnu des données : on ne peut pas le comparer.
+      unknown: Boolean(opaque[key]) && index >= own.length,
+      targets: target && !(mine && mine.score >= target.score) ? [target] : [],
+      bestItems: [best],
+    });
+  }
+  for (const r of rows) r.pct = Math.round((100 * r.owned) / r.best);
+  const counted = rows.filter((r) => !r.unknown);
+  const best = counted.reduce((sum, r) => sum + r.best, 0);
+  const owned = counted.reduce((sum, r) => sum + r.owned, 0);
+  return {
+    score: best ? Math.round((100 * owned) / best) : 0,
+    rows,
+    weakest: counted.filter((r) => r.pct < 100).sort((a, b) => a.pct - b.pct).slice(0, 3),
+    weaponKeys: weaponTargets.map((t) => t.key),
+  };
+}
+
+/**
+ * Ce qu'il reste à aller chercher, rangé par provenance principale : donjons (par instance), artisanat (avec le
+ * total des matériaux), quêtes et le reste. sourceOf(item) donne la provenance principale.
+ */
+export function shoppingList(report, sourceOf) {
+  const seen = new Set();
+  const instances = new Map();
+  const crafts = [];
+  const others = [];
+  const mats = new Map();
+  for (const row of report.rows) {
+    for (const target of row.targets) {
+      const item = target.item;
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      const source = sourceOf(item);
+      const entry = { item, row, source };
+      if (source?.inst) {
+        const list = instances.get(source.inst) || [];
+        list.push(entry);
+        instances.set(source.inst, list);
+      } else if (source?.profession) {
+        crafts.push(entry);
+        for (const [id, count] of source.mats || []) mats.set(id, (mats.get(id) || 0) + count);
+      } else {
+        others.push(entry);
+      }
+    }
+  }
+  return {
+    // Les instances qui donnent le plus d'objets à chercher d'abord.
+    instances: [...instances].map(([inst, entries]) => ({ inst, entries }))
+      .sort((a, b) => b.entries.length - a.entries.length),
+    crafts,
+    others,
+    mats: [...mats].sort((a, b) => b[1] - a[1]),
+    count: seen.size,
+  };
+}

@@ -73,6 +73,13 @@ message. Les personnages épinglés restent dans le navigateur.
 
 Sans cette recherche, l'onglet « Mon équipement » d'une classe importe les objets par une macro en jeu.
 
+Les deux pages commencent par un **bilan sur 100** : pour chaque emplacement, la part du meilleur objet accessible
+au niveau choisi que tu portes (pour ta spécialisation, ta faction et les provenances cochées), puis une note
+globale où chaque emplacement compte selon sa valeur. Suit la liste des objets **à aller chercher**, rangés par
+donjon, puis l'artisanat avec le total des matériaux (tirés des recettes du client), puis les quêtes et le reste.
+« Mes persos » permet de viser un niveau plus haut que celui du personnage. Les bijoux ne sont notés que si leurs
+statistiques suffisent à les classer, et la note reste une pondération de statistiques.
+
 ## Guilde
 
 La page « Guilde » partage entre les membres un roster, les métiers de chacun et des demandes de craft. Les données
