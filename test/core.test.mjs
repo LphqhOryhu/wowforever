@@ -12,7 +12,7 @@ import {
 } from '../public/lib/talents.js';
 import { itemUrl } from '../public/ui.js';
 import { characterUrl, isChallenge, parseCharacterPage } from '../scripts/lib/armory.mjs';
-import { assign, MACROS, parseIds, parseStats, upgradePlan } from '../public/lib/character.js';
+import { addWornItems, assign, MACROS, parseIds, parseStats, upgradePlan } from '../public/lib/character.js';
 import { parseCsv } from '../scripts/lib/csv.mjs';
 import { hashText, rotationName } from '../scripts/lib/i18n.mjs';
 import { translateEffect, translateEnchantSource, translateTip } from '../scripts/lib/phrases.mjs';
@@ -326,4 +326,23 @@ test('armurerie : la page anti-robot de Cloudflare est reconnue', () => {
   assert.ok(isChallenge(200, new Headers({ 'cf-mitigated': 'challenge' }), ''));
   assert.ok(!isChallenge(404, new Headers(), '<title>Not found</title>'));
   assert.ok(!isChallenge(200, new Headers(), '<script id="char-data">{}</script>'));
+});
+
+test('objets portés absents des données de classe : reconnus, jamais proposés', () => {
+  const data = { items: { 1: { id: 1, inv: 1 } }, pools: {} };
+  const worn = { 2: { n: 'Casque', f: 'Casque fr', i: 1, s: { 7: 13 }, a: 84 }, 3: { n: 'Idole', i: 28 } };
+  assert.equal(addWornItems(data, worn, [1, 2, 3, 4]), 2);
+  assert.deepEqual(data.items[2].stats, { 7: 13 });
+  assert.equal(data.items[2].armor, 84);
+  assert.deepEqual(data.items[3].stats, {});
+  assert.equal(addWornItems(data, worn, [2]), 0);
+  const { slots, unknown } = assign(data, [2, 3, 4]);
+  assert.deepEqual(slots, { head: [2], ranged: [3] });
+  assert.deepEqual(unknown, [4]);
+  // Le fichier généré est au format court.
+  if (existsSync('public/data/worn-items.json')) {
+    const file = JSON.parse(readFileSync('public/data/worn-items.json', 'utf8'));
+    assert.equal(file[252514].i, 1);
+    assert.equal(file[263411].i, 28);
+  }
 });

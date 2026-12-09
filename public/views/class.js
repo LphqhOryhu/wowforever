@@ -20,7 +20,10 @@ const TABS = {
 
 export async function classView(slug, tab, query) {
   // La guilde sert aux demandes de craft de « Mon équipement » ; sans code d'accès, elle reste simplement absente.
-  const [data, index, raids] = await Promise.all([load(slug), load('index'), load('raids'), loadGuild()]);
+  // worn-items : objets portés absents des données de la classe, pour « Mon équipement » et « Améliorations ».
+  const mine = tab === 'mine' || tab === 'upgrades';
+  const [data, index, raids, worn] = await Promise.all([load(slug), load('index'), load('raids'),
+    mine ? load('worn-items').catch(() => null) : null, loadGuild()]);
   const [label, color] = CLASS_INFO[slug];
   const remembered = state.me.cls === slug ? state.me.spec : null;
   const spec = data.specs.find((s) => s.name === query.get('spec'))
@@ -58,7 +61,7 @@ export async function classView(slug, tab, query) {
     contentSwitch.querySelectorAll('button').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.content === state.content)));
     const ctx = {
-      data, index, raids, spec, slug, render,
+      data, index, raids, worn, spec, slug, render,
       /** Choisir un niveau précis ramène au contenu « Donjons » quand ce niveau est inférieur à 60. */
       setLevel(level) {
         setState({ level, content: level < MAX_LEVEL ? 'dungeon' : state.content });

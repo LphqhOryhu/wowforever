@@ -131,6 +131,25 @@ const INV_SLOT = {
 };
 const PAIRS = new Set(['finger', 'trinket']);
 
+/**
+ * Complète data.items avec les objets portés absents des données de la classe (data/worn-items.json : sans
+ * provenance connue, JcJ, ou relevés à la main). Ils sont notés d'après leurs seules caractéristiques et ne sont
+ * jamais proposés comme amélioration : les propositions viennent de data.pools. Renvoie le nombre d'objets ajoutés.
+ */
+export function addWornItems(data, worn, ids) {
+  let added = 0;
+  for (const id of ids) {
+    const w = worn?.[id];
+    if (data.items[id] || !w) continue;
+    data.items[id] = {
+      id, name: w.n, fr: w.f, inv: w.i, stats: w.s || {}, dps: w.d || 0, armor: w.a || 0, wand: w.w, sources: [],
+      wornOnly: true,
+    };
+    added++;
+  }
+  return added;
+}
+
 /** Range les objets portés par emplacement ; les objets inconnus ou en trop sont renvoyés à part. */
 export function assign(data, ids) {
   const slots = {};

@@ -39,6 +39,13 @@ foreverdb.net et son addon) et ajoute-le dans `builds/<classe>.json` (`warrior`,
 La spécialisation est déduite de l'arbre le plus rempli (ou précise `"spec": "Frost"`, avec le nom anglais de
 l'arbre), le niveau du nombre de points.
 
+## Objets portés inconnus
+
+« Mon équipement » note aussi les objets que les fichiers de classe n'ont pas (sans provenance connue dans ForeverDB,
+ou JcJ seulement) : `public/data/worn-items.json` donne leurs seules caractéristiques. Ils ne sont jamais proposés
+comme amélioration. Un objet absent de ForeverDB se décrit dans `manual/worn-items.json` (`id`, `name`, `inv` : type
+d'emplacement du jeu, et `stats`/`armor` s'il en a), relevé par exemple sur l'armurerie Blizzard.
+
 ## Ajouter un donjon à la main
 
 Pour un donjon que ForeverDB ne publie pas encore, décris-le dans `manual/dungeons.json`, puis lance `npm run build` :
@@ -178,7 +185,7 @@ dans `phrases.mjs`. Relance ensuite `npm run build`.
 |---|---|
 | `scripts/` | téléchargement (`fetch-sources.mjs`) et conversion PvE (`build-data.mjs`) |
 | `i18n/fr/` | traductions faites pour ce site |
-| `manual/` | donjons saisis à la main |
+| `manual/` | donjons et objets portés saisis à la main |
 | `public/lib/` | classement d'équipement et règles des talents |
 | `public/views/` | une page par fichier |
 | `public/data/`, `data/raw/` | fichiers générés ou téléchargés (non versionnés) |
@@ -191,6 +198,7 @@ dans `phrases.mjs`. Relance ensuite `npm run build`.
 | [Talents Forever](https://talentsforever.com/), via [wowforevertalent.com](https://wowforevertalent.com/sources/) | fiches de talents | CC BY 4.0 (hors textes et images du jeu) |
 | [wowforever-helper](https://github.com/alsh0083/wowforever-helper) | quelques variantes de builds | MIT |
 | [wago.tools](https://wago.tools/) (exports CSV des tables du client) | noms et textes officiels en français | textes de Blizzard Entertainment |
+| [Armurerie Blizzard](https://worldofwarcraft.blizzard.com/) | emplacement et caractéristiques de 2 objets absents de ForeverDB (`manual/worn-items.json`) | faits relevés à la main |
 | [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/dungeons/) | butin par boss, niveaux et entrée des 5 donjons absents de ForeverDB (`manual/dungeons.json`) | faits relevés à la main ; aucun texte repris |
 
 **Data from ForeverDB.net (https://foreverdb.net)**

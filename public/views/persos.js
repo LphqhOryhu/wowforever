@@ -2,7 +2,7 @@
 import { addMember, codeHeaders, guild, loadGuild } from '../guild.js';
 import { setState, state } from '../state.js';
 import { CLASS_INFO, h, label, load, ROLES, select } from '../ui.js';
-import { ARMORY_SLOTS } from '../lib/character.js';
+import { addWornItems, ARMORY_SLOTS } from '../lib/character.js';
 import { memberId, toCharacter } from '../lib/guild-rules.js';
 import { planView } from './mine.js';
 
@@ -133,8 +133,10 @@ async function detailView(id) {
       root.replaceChildren(h('p', { class: 'warn' }, 'Personnage inconnu : cherche-le d\'abord.'));
       return;
     }
-    const [data, index] = await Promise.all([load(char.cls), load('index'), loadGuild()]);
+    const [data, index, worn] = await Promise.all([load(char.cls), load('index'),
+      load('worn-items').catch(() => null), loadGuild()]);
     if (mine !== ticket) return;
+    addWornItems(data, worn, char.items.map((i) => i.id));
     const spec = data.specs.find((s) => s.name === char.spec) || data.specs[0];
     const isPinned = Boolean(pinned(id));
     const current = Math.max(10, char.level);

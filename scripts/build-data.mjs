@@ -46,6 +46,8 @@ const lua = Object.fromEntries(await Promise.all(
 const meta = readAssignment(lua.Meta, 'ns.meta');
 const proficiencies = readAssignment(lua.Gear, 'ns.prof');
 const gearStats = readAssignment(lua.Gear, 'ns.gear');
+// Objets rangés dans au moins un fichier de classe (voir worn-items.json plus bas).
+const inClassData = new Set();
 const finder = readAssignment(lua.GearFinder, 'ns.gfClass');
 const vendors = readAssignment(lua.GearSources, 'ns.gfVendor');
 const extras = readAssignment(lua.GearSources, 'ns.gfExtra');
@@ -529,6 +531,7 @@ for (const cls of CLASSES) {
     reagents: reagentNames(items),
   };
   await writeFile(path.join(OUT, `${cls}.json`), JSON.stringify(data));
+  for (const id of Object.keys(items)) inClassData.add(Number(id));
   for (const item of Object.values(items)) {
     const craft = (item.sources || []).find((s) => s.profession);
     if (!craft) continue;
@@ -717,6 +720,32 @@ index.raids = raids.map(({ key, name, fr, size, opens, roles, bosses, instance }
   ({ key, name, fr, size, opens, roles, instance, bosses: bosses.length }));
 
 await writeFile(path.join(OUT, 'index.json'), JSON.stringify(index));
+
+// Objets qu'un personnage peut porter sans qu'ils figurent dans les fichiers de classe : sans provenance connue,
+// JcJ seulement, ou absents de ForeverDB (manual/worn-items.json). Le bilan les note avec leurs seules
+// caractéristiques ; ils ne sont jamais proposés comme amélioration, faute de savoir où les trouver.
+const wornDoc = JSON.parse(await readFile(path.join(ROOT, 'manual', 'worn-items.json'), 'utf8'));
+const wornItems = {};
+for (const key of Object.keys(gearStats)) {
+  const id = Number(key);
+  const base = statsOf(id);
+  // Chemise (4), tabard (19) et objets sans aucune caractéristique ne changent pas le bilan.
+  if (inClassData.has(id) || !base || base.inv === 4 || base.inv === 19) continue;
+  if (!Object.keys(base.stats).length && !base.armor && !base.dps) continue;
+  const label = french.itemLabel(id);
+  // Format court : le site complète id, dps, armor et sources (voir addWornItems).
+  wornItems[id] = { n: label?.name || `Objet ${id}`, f: label?.fr && label.fr !== label.name ? label.fr : undefined,
+    i: base.inv, s: Object.keys(base.stats).length ? base.stats : undefined, d: base.dps || undefined,
+    a: base.armor || undefined, w: base.wand };
+}
+for (const it of wornDoc.items) {
+  if (!Number.isInteger(it.id) || !Number.isInteger(it.inv) || !it.name) {
+    throw new Error(`manual/worn-items.json : objet ${it.id} incomplet (id, inv et name requis)`);
+  }
+  if (inClassData.has(it.id) || wornItems[it.id]) continue;
+  wornItems[it.id] = { n: it.name, f: it.fr, i: it.inv, s: it.stats, a: it.armor };
+}
+await writeFile(path.join(OUT, 'worn-items.json'), JSON.stringify(wornItems));
 // Les licences et mentions accompagnent les données redistribuées.
 for (const [from, to] of [
   ['foreverdb/LICENSE.txt', 'foreverdb-LICENSE.txt'],

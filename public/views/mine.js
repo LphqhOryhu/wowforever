@@ -1,5 +1,5 @@
 // Mon équipement : import des objets portés, puis les prochains objets à aller chercher, avec leur gain en %.
-import { assign, gearReport, parseExport, PROFESSION_FR, shoppingList, STAT_LABELS, upgradePlan } from '../lib/character.js';
+import { addWornItems, assign, gearReport, parseExport, PROFESSION_FR, shoppingList, STAT_LABELS, upgradePlan } from '../lib/character.js';
 import { SLOTS, scoreItem, STAT_NAMES, weightsProfile } from '../lib/gear.js';
 import { effectiveLevel, setState, state } from '../state.js';
 import { call, guild, loadGuild, myMember } from '../guild.js';
@@ -281,8 +281,9 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
 /** Onglet « Améliorations » : les meilleurs objets accessibles pour l'équipement importé. */
 export const upgradesView = (ctx) => mineView(ctx, 'upgrades');
 
-export function mineView({ data, index, spec, slug, render }, page = 'gear') {
+export function mineView({ data, index, worn, spec, slug, render }, page = 'gear') {
   const ids = state.gear[slug] || [];
+  addWornItems(data, worn, ids);
 
   const box = h('textarea', {
     rows: 3, 'aria-label': 'Objets portés', placeholder: 'Colle ici le texte de /fgg, ou les numéros ou liens de tes objets',

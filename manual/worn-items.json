@@ -1,0 +1,9 @@
+{
+  "_comment": "Objets absents de ForeverDB, relevés sur l'armurerie Blizzard (worldofwarcraft.blizzard.com, Forever EU). Ils servent seulement à reconnaître un objet porté ; inv : type d'emplacement du jeu (12 bijou, 28 relique). Ceux-ci n'ont aucune caractéristique, seulement des effets.",
+  "items": [
+    { "id": 280766, "name": "Sacoche de potions", "fr": "Sacoche de potions", "inv": 12,
+      "effect": "Utiliser : Plongez la main dedans et espérez avoir de la chance." },
+    { "id": 263411, "name": "Idole des flots changeants", "fr": "Idole des flots changeants", "inv": 28,
+      "effect": "Équipé : Réduit le coût en mana des sorts de Changeforme de 40." }
+  ]
+}
