@@ -50,7 +50,7 @@ export function setRecipes(state, id, list) {
 const CLASSES = ['warrior', 'paladin', 'hunter', 'rogue', 'priest', 'shaman', 'mage', 'warlock', 'druid'];
 const ITEM_SLOTS = ['HEAD', 'NECK', 'SHOULDER', 'CHEST', 'WAIST', 'LEGS', 'FEET', 'WRIST', 'HANDS', 'FINGER_1',
   'FINGER_2', 'TRINKET_1', 'TRINKET_2', 'BACK', 'MAIN_HAND', 'OFF_HAND', 'RANGED'];
-const GAME_NAME = /^\p{L}{2,12}$/u;
+const GAME_NAME = /^\p{L}[\p{L} '-]{1,23}$/u;
 
 /**
  * Personnage déclaré depuis l'import en jeu (l'armurerie bloque les recherches automatiques). Rien ne vient de

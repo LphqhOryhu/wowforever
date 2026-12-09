@@ -119,7 +119,7 @@ export function parseExport(text) {
     race: race && race.length <= 24 ? race : null,
     level: Number.isInteger(level) && level >= 1 && level <= 60 ? level : null,
     professions,
-    name: /^\p{L}{2,12}$/u.test(name) ? name : null,
+    name: /^\p{L}[\p{L} '-]{1,23}$/u.test(name) ? name : null,
   };
 }
 
