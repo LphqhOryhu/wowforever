@@ -1,12 +1,12 @@
-# Publie la version statique du site sur GitHub Pages : données régénérées depuis les sources, tests, puis envoi.
+# Publie la version statique du site sur GitHub Pages : tests, puis envoi du dossier public/.
+# Les données (public/data) sont générées hors de GitHub, par « npm run update », puis commitées : ForeverDB
+# refuse les serveurs de GitHub Actions (HTTP 403).
 # La guilde partagée et la recherche sur l'armurerie demandent le serveur (npm start) : absentes de cette version.
 name: Pages
 
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '17 4 * * 1' # chaque lundi : données fraîches de ForeverDB et des autres sources
   workflow_dispatch:
 
 permissions:
@@ -26,8 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Données (sources puis build, addon compris)
-        run: npm run update
+      - name: Zip de l'addon, à jour avec addon/ForeverGG
+        run: npm run addon
       - name: Tests (Lua 5.1 pour la macro et l'addon)
         run: |
           sudo apt-get install -y lua5.1

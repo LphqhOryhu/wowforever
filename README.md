@@ -235,8 +235,9 @@ ne sont pas utilisés non plus.
 
 ## Version en ligne (GitHub Pages)
 
-`.github/workflows/pages.yml` publie la version statique du site à chaque push sur `main`, et chaque lundi pour
-rafraîchir les données : `npm run update`, les tests, puis l'envoi du dossier `public`. À activer une fois dans
+`.github/workflows/pages.yml` publie la version statique du site à chaque push sur `main` : les tests, puis l'envoi
+du dossier `public`. ForeverDB refuse les serveurs de GitHub Actions (HTTP 403) : les données de `public/data` sont
+donc commitées. Pour les rafraîchir, lance `npm run update` sur ta machine, puis commite et pousse `public/data`. À activer une fois dans
 Settings › Pages › Source : « GitHub Actions ». Sur `*.github.io`, la guilde partagée et la recherche sur l'armurerie
 sont masquées (elles demandent le serveur, `npm start`) ; tout le reste marche dans le navigateur, import en jeu
 compris.
