@@ -222,3 +222,5 @@ table.deltas td:first-child small { display: block; }
 table.deltas th { color: var(--muted); font-size: 12px; font-weight: 600; }
 table.deltas th.sorted { color: var(--accent); }
 td.muted { font-size: inherit; }
+.test-gear { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 12px; }
+.test-gear select { width: 100%; }

@@ -3,7 +3,8 @@
 import { rankSlot, SLOTS } from '../lib/gear.js';
 import { COMPONENTS, defaultBase, enemyDps, KPIS, tankIndex, tankKpis } from '../lib/tank.js';
 import { setState, state } from '../state.js';
-import { h, itemLink, select, sortedSources, sourceTag } from '../ui.js';
+import { h, itemLink, label, select, sortedSources, sourceTag } from '../ui.js';
+import { assign, parseIds } from '../lib/character.js';
 
 // Macro à lancer nu, en forme humanoïde, sans buff : PV ; armure ; esquive % ; puissance d'attaque.
 export const NAKED_MACRO = '/run local _,a=UnitArmor("player") local b,p,n=UnitAttackPower("player") ' +
@@ -26,6 +27,99 @@ const tone = (key, delta) => {
   return delta * sense > 0 ? 'new' : 'warn';
 };
 const grade = (pct) => (pct >= 90 ? 'good' : pct >= 60 ? 'mid' : 'low');
+
+// Lignes de l'équipement à tester : [emplacement, rang dans la paire].
+const TEST_ROWS = [
+  ['head'], ['neck'], ['shoulder'], ['back'], ['chest'], ['wrist'], ['hands'], ['waist'], ['legs'], ['feet'],
+  ['finger', 0], ['finger', 1], ['trinket', 0], ['trinket', 1], ['2h'], ['mh'], ['oh'], ['ranged'],
+];
+const rowName = (slot, n) => (n === undefined ? slotName(slot)
+  : `${{ finger: 'Anneau', trinket: 'Bijou' }[slot]} ${n + 1}`);
+let pasted = '';
+
+/**
+ * Tester un équipement : on choisit un objet par emplacement (ou on colle des numéros d'objets), puis on compare
+ * son indice et ses KPI à ceux de l'équipement porté.
+ */
+function testView({ data, choices, worn, ideal, index, kpiOptions, test, save }) {
+  const toIds = (gear) => Object.fromEntries(Object.entries(gear).map(([k, list]) => [k, list.map((i) => i.id)]));
+  const set = (next) => save({ test: next });
+  const items = Object.values(test).flat().map((id) => data.items[id]).filter(Boolean);
+  const wornItems = Object.values(worn).flat();
+  const mine = tankKpis(wornItems, kpiOptions);
+  const tested = tankKpis(items, kpiOptions);
+
+  const pick = (slot, n, value) => {
+    const next = { ...test };
+    const list = [...(next[slot] || [])];
+    if (n === undefined) next[slot] = value ? [value] : [];
+    else {
+      list[n] = value;
+      next[slot] = list.filter(Boolean);
+    }
+    // Une arme à deux mains exclut main droite et main gauche, et inversement.
+    if (value && slot === '2h') { delete next.mh; delete next.oh; }
+    if (value && (slot === 'mh' || slot === 'oh')) delete next['2h'];
+    set(next);
+  };
+  const row = ([slot, n]) => {
+    const current = (test[slot] || [])[n ?? 0];
+    const options = [...(choices[slot] || [])];
+    // Un objet collé hors de la liste (autre niveau, autre provenance) reste choisissable.
+    if (current && !options.some((i) => i.id === current) && data.items[current]) options.unshift(data.items[current]);
+    return h('label', {}, h('span', {}, rowName(slot, n)),
+      h('select', { onchange: (e) => pick(slot, n, Number(e.target.value) || null) },
+        h('option', { value: '' }, '—'),
+        options.map((item) => h('option', { value: item.id, selected: item.id === current }, label(item)))));
+  };
+
+  return [
+    h('h3', {}, 'Tester un équipement'),
+    h('p', { class: 'muted' },
+      'Choisis un objet par emplacement, ou pars de ton équipement ou de l\'équipement idéal et change ce que tu ' +
+      'veux. Les listes donnent les objets accessibles à ce niveau avec tes filtres ; des numéros collés peuvent ' +
+      'ajouter d\'autres objets (un objet d\'un niveau plus haut peut alors faire dépasser 100).'),
+    h('p', {},
+      h('button', { class: 'build', onclick: () => set(toIds(worn)) }, 'Partir de mon équipement'), ' ',
+      h('button', { class: 'build', onclick: () => set(toIds(ideal)) }, 'Partir de l\'équipement idéal'), ' ',
+      h('button', { class: 'build', onclick: () => set({}) }, 'Tout vider')),
+    h('div', { class: 'controls test-gear' }, TEST_ROWS.map(row)),
+    h('div', { class: 'controls' },
+      h('label', {}, h('span', {}, 'Numéros ou liens d\'objets'),
+        h('input', {
+          type: 'text', value: pasted, placeholder: '11755 13177 …', oninput: (e) => (pasted = e.target.value),
+        })),
+      h('button', {
+        class: 'build',
+        onclick: () => {
+          const { slots } = assign(data, parseIds(pasted));
+          pasted = '';
+          const next = { ...test, ...slots };
+          if (slots['2h']) { delete next.mh; delete next.oh; }
+          if (slots.mh || slots.oh) delete next['2h'];
+          set(next);
+        },
+      }, 'Placer ces objets')),
+    ...(items.length === 0 ? [] : [
+      h('section', { class: 'report' },
+        h('div', { class: `score ${grade(index.scoreOf(items))}` },
+          h('b', {}, String(Math.round(index.scoreOf(items)))), h('span', {}, '/100')),
+        h('div', {},
+          h('h3', {}, 'Indice de l\'équipement testé'),
+          h('p', {}, `Ton équipement : ${Math.round(index.score)}/100. Écart : `,
+            h('b', { class: tone('index', index.scoreOf(items) - index.score) },
+              fmtKpi('index', index.scoreOf(items) - index.score, true))),
+          h('p', {}, COMPONENTS.flatMap(([k, name], i) => [i > 0 && ' · ', `${name} : `,
+            h('b', {}, index.maxima[k] > 0 ? `${Math.round((100 * tested[k]) / index.maxima[k])}/100` : '—')])))),
+      h('div', { class: 'table-wrap' }, h('table', { class: 'deltas' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Indicateur'), h('th', {}, 'Mon équipement'),
+          h('th', {}, 'Équipement testé'), h('th', {}, 'Écart'))),
+        h('tbody', {}, KPIS.map(([k, name, , , , help]) => h('tr', { title: help },
+          h('td', {}, name), h('td', {}, fmtKpi(k, mine[k])), h('td', {}, fmtKpi(k, tested[k])),
+          h('td', { class: tone(k, tested[k] - mine[k]) }, fmtKpi(k, tested[k] - mine[k], true))))))),
+    ]),
+  ];
+}
 
 // L'indice demande de chercher l'équipement idéal : on garde le dernier calcul tant que rien ne change.
 let cache = { key: null };
@@ -148,6 +242,9 @@ export function tankView({ data, spec, slots, options, redraw }) {
         h('td', {}, (worn[k] || []).length
           ? worn[k].map((item) => h('div', { class: list.includes(item) ? 'new' : '' }, itemLink(item)))
           : h('span', { class: 'muted' }, '—'))))))),
+    ...testView({
+      data, choices, worn, ideal, index, kpiOptions, test: settings.test || {}, save,
+    }),
     h('h3', {}, 'Variation des indicateurs, objet par objet'),
     h('div', { class: 'controls' },
       select('Emplacement', slotKey, SLOTS.map((s) => [s.key, s.label]), (v) => save({ slot: v })),

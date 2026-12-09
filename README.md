@@ -90,6 +90,8 @@ personnage nu (sans talent, forme, sort, buff, enchantement ni effet « Équipé
   de tes attaques et ses dégâts bruts par seconde (estimés, modifiables) pour le **temps de survie** sans soin ;
 - les KPI de l'équipement porté face à l'équipement idéal, puis la **variation** de chaque KPI et de l'indice objet par
   objet, avec un tri au choix ;
+- **Tester un équipement** : un objet par emplacement (listes des objets accessibles, numéros collés pour les autres),
+  en partant de l'équipement porté, de l'idéal ou de rien ; l'indice et tous les KPI sont comparés à l'équipement porté ;
 - une **base nue** relevée en jeu par une macro (PV, armure, esquive, puissance d'attaque), estimée sinon.
 
 Formules de WoW Classic (`public/lib/tank.js`), non confirmées sur Forever, avec les scores de Forever convertis aux
