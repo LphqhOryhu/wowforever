@@ -215,7 +215,7 @@ async function detailView(id) {
         }, 'Ajouter à la guilde')),
       stats.length > 0 && h('p', {}, h('strong', {}, 'Statistiques en jeu : '), stats.join(' · ')),
       ...planView({
-        data, index, spec, level, content,
+        data, index, spec, level, content, redraw: draw,
         // Une demande de craft se fait pour un personnage de la guilde.
         requester: guild.state?.members.some((m) => m.id === id) ? id : null,
         // Chemise et tabard ne comptent pas ; les autres objets sont rangés selon l'emplacement de l'armurerie.

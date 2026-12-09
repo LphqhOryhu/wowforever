@@ -6,6 +6,7 @@ import { guild, myMember } from '../guild.js';
 import { craftOf, CRAFTS } from '../lib/guild-rules.js';
 import { fmt, h, itemLink, sortedSources, sourceTag } from '../ui.js';
 import { ticketBox } from './ticket.js';
+import { tankView } from './tank.js';
 
 let draft = '';
 
@@ -113,7 +114,7 @@ function reportView({ data, report, level, content, index, sourceOf, requester }
  * ids : numéros des objets portés ; level et content (« dungeon » ou « raid ») fixent ce qui est accessible.
  * requester : personnage de la guilde qui reçoit les objets, pour proposer d'ouvrir une demande de craft.
  */
-export function planView({ data, spec, ids, level, content, placed, requester, index }) {
+export function planView({ data, spec, ids, level, content, placed, requester, index, redraw }) {
   const { slots, unknown } = assign(data, ids);
   const known = Object.values(slots).flat();
   const w = spec.weights[weightsProfile(content === 'raid' ? 60 : level)];
@@ -149,6 +150,11 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
       data, report, level, content, index, requester: tickets && requester,
       sourceOf: (item) => sortedSources(item, content)[0],
     }),
+    // Pour le druide tank : indicateurs calculés sur les seules statistiques des objets.
+    ...(data.token === 'DRUID' && spec.role === 'Tank' && redraw ? tankView({
+      data, spec, slots, redraw,
+      options: { level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly },
+    }) : []),
     h('h2', {}, 'Gain de chaque amélioration'),
     h('p', { class: 'lead' },
       `${known.length} objet${known.length > 1 ? 's' : ''} reconnu${known.length > 1 ? 's' : ''}, au niveau ${level} ` +
@@ -234,7 +240,7 @@ export function mineView({ data, index, spec, slug, render }) {
     state.stats[slug] && h('p', {}, h('strong', {}, 'Tes statistiques en jeu : '),
       STAT_LABELS.map((name, i) => `${name} ${Math.round(state.stats[slug][i] * 10) / 10}`).join(' · ')),
     ...planView({
-      data, index, spec, ids, level: effectiveLevel(), content: state.content, requester: myMember()?.id,
+      data, index, spec, ids, level: effectiveLevel(), content: state.content, requester: myMember()?.id, redraw: render,
     }),
     h('details', {}, h('summary', {}, 'Importer à nouveau'), importer),
   ];

@@ -26,6 +26,8 @@ export const state = {
   pins: Array.isArray(stored.pins) ? stored.pins : [],
   // Statistiques du personnage relevées en jeu, par classe.
   stats: stored.stats && typeof stored.stats === 'object' ? stored.stats : {},
+  // Simulateur tank : base nue relevée en jeu, niveau de l'attaquant et tri des objets.
+  tank: stored.tank && typeof stored.tank === 'object' ? stored.tank : {},
 };
 
 /** En raid, tout se calcule au niveau 60. */

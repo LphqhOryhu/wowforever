@@ -80,6 +80,14 @@ donjon, puis l'artisanat avec le total des matériaux (tirés des recettes du cl
 « Mes persos » permet de viser un niveau plus haut que celui du personnage. Les bijoux ne sont notés que si leurs
 statistiques suffisent à les classer, et la note reste une pondération de statistiques.
 
+Pour le **druide tank** (Combat farouche), un **simulateur** suit le bilan. Il calcule des indicateurs sur les seules
+statistiques des objets, personnage nu : vie effective, part des dégâts subis, évitement (esquive + raté), réduction
+par l'armure selon le niveau de l'attaquant, PV, armure, critiques subis en moins, puissance d'attaque, toucher,
+critique et expertise. Puis il montre, emplacement par emplacement, la variation de chaque indicateur si l'on
+change d'objet, avec un tri au choix. Une base nue relevée en jeu (PV, armure, esquive) peut s'y ajouter. Sans talent,
+forme, sort, buff ni effet « Équipé » : formules de WoW Classic (`public/lib/tank.js`), avec les scores de Forever
+convertis aux valeurs du niveau 60 (12 d'esquive = 1 %, 10 de toucher = 1 %, 14 de critique = 1 %).
+
 ## Guilde
 
 La page « Guilde » partage entre les membres un roster, les métiers de chacun et des demandes de craft. Les données

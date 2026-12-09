@@ -208,3 +208,17 @@ code { background: var(--panel-2); padding: 2px 6px; border-radius: 4px; word-br
 ul.mats { columns: 2; }
 ul.mats li { display: block; border: 0; padding: 2px 0; }
 @media (max-width: 700px) { .report { flex-direction: column; align-items: flex-start; } ul.mats { columns: 1; } }
+
+/* Simulateur tank */
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 12px 0; }
+.kpi { display: flex; flex-direction: column; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.kpi span { color: var(--muted); font-size: 12px; }
+.kpi b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; }
+table.deltas { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.deltas th, table.deltas td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.deltas th:first-child, table.deltas td:first-child { text-align: left; white-space: normal; }
+table.deltas td:first-child small { display: block; }
+table.deltas th { color: var(--muted); font-size: 12px; font-weight: 600; }
+table.deltas th.sorted { color: var(--accent); }
+td.muted { font-size: inherit; }
