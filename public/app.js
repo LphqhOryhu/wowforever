@@ -8,16 +8,27 @@ import { raidListView, raidView } from './views/raids.js';
 import { sourcesView } from './views/sources.js';
 import { persosView } from './views/persos.js';
 import { guildView } from './views/guild.js';
-import { guild, loadGuild, myMember } from './guild.js';
+import { guild, loadGuild, myMember, serverless } from './guild.js';
 import { ticketsForMe } from './lib/guild-rules.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('site-nav');
 
+/** Pages qui demandent le serveur du site, absentes de la version statique. */
+function serverOnlyView() {
+  return [
+    h('h1', {}, 'Disponible sur le site de la guilde'),
+    h('p', {}, 'La guilde partagée et la recherche sur l\'armurerie demandent le serveur du site (npm start), ' +
+      'que cette version statique n\'a pas. Pour ton propre personnage, utilise l\'import en jeu dans l\'onglet ' +
+      '« Mon équipement » de ta classe.'),
+  ];
+}
+
 function resolve(page, sub, query) {
   if (Object.hasOwn(CLASS_INFO, page)) return classView(page, sub, query);
   if (page === 'dungeons') return sub ? dungeonView(sub) : dungeonListView();
   if (page === 'raids') return sub ? raidView(sub) : raidListView();
+  if (serverless && (page === 'guilde' || page === 'persos')) return serverOnlyView();
   if (page === 'guilde') return guildView(sub);
   if (page === 'persos') return persosView(sub);
   if (page === 'sources') return sourcesView();
@@ -39,13 +50,13 @@ function drawNav(index, page) {
   const link = (href, text, current, color) =>
     h('a', { href, style: color && `--class:${color}`, 'aria-current': current ? 'page' : undefined }, text);
   const todo = waiting();
-  nav.replaceChildren(
-    h('a', {
+  nav.replaceChildren(...[
+    !serverless && h('a', {
       href: '#/guilde', 'aria-current': page === 'guilde' ? 'page' : undefined,
       title: todo ? `${todo} demande${todo > 1 ? 's' : ''} de craft à traiter` : undefined,
     }, 'Guilde', todo > 0 && h('b', { class: 'badge-count' }, todo)),
-    link('#/persos', 'Mes persos', page === 'persos'),
-    h('span', { class: 'separator' }),
+    !serverless && link('#/persos', 'Mes persos', page === 'persos'),
+    !serverless && h('span', { class: 'separator' }),
     link('#/dungeons', 'Donjons', page === 'dungeons'),
     link('#/raids', 'Raids', page === 'raids'),
     h('span', { class: 'separator' }),
@@ -53,7 +64,7 @@ function drawNav(index, page) {
       const [label, color] = CLASS_INFO[c.slug];
       return link(`#/${c.slug}/gear`, label, c.slug === page, color);
     }),
-  );
+  ].filter(Boolean));
 }
 
 // Faction du joueur : réglée en haut de page, elle masque partout ce qui est réservé à l'autre camp.
@@ -102,7 +113,7 @@ const signature = () => (guild.state
   ? guild.state.tickets.map((t) => `${t.id}:${t.status}:${t.updatedAt}`).join() + `|${guild.state.members.length}`
   : '');
 setInterval(async () => {
-  if (document.hidden || !guild.code) return;
+  if (document.hidden || !guild.code || serverless) return;
   const before = signature();
   await loadGuild(true);
   if (signature() === before) return;

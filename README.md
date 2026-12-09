@@ -232,3 +232,11 @@ ne sont pas utilisés non plus.
 - Restent en anglais : environ 12 % des noms d'objets (presque tous des objets absents des tables du client), la
   description de 9 talents sur 467 (dont deux talents druide renommés, nom compris), les titres de quêtes, les noms
   de PNJ, ainsi que The Barrow Deeps, Hyjal Summit et leurs boss.
+
+## Version en ligne (GitHub Pages)
+
+`.github/workflows/pages.yml` publie la version statique du site à chaque push sur `main`, et chaque lundi pour
+rafraîchir les données : `npm run update`, les tests, puis l'envoi du dossier `public`. À activer une fois dans
+Settings › Pages › Source : « GitHub Actions ». Sur `*.github.io`, la guilde partagée et la recherche sur l'armurerie
+sont masquées (elles demandent le serveur, `npm start`) ; tout le reste marche dans le navigateur, import en jeu
+compris.

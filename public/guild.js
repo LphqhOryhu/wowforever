@@ -10,6 +10,12 @@ function read() {
 }
 
 const stored = read();
+/**
+ * Site statique (GitHub Pages) : pas de serveur, donc ni guilde partagée ni recherche sur l'armurerie. Tout le
+ * reste fonctionne dans le navigateur.
+ */
+export const serverless = /\.github\.io$/.test(location.hostname);
+
 /** code : code de la guilde ; me : identifiant de mon personnage ; state : dernières données reçues. */
 export const guild = { code: stored.code || '', me: stored.me || '', state: null, error: '', at: 0 };
 
@@ -37,7 +43,7 @@ export async function call(path, body) {
 
 /** Recharge les données de la guilde (au plus toutes les 15 s, sauf si force). Renvoie null sans accès. */
 export async function loadGuild(force = false) {
-  if (!guild.code) {
+  if (!guild.code || serverless) {
     guild.state = null;
     return null;
   }
