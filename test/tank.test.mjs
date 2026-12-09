@@ -49,3 +49,47 @@ test('tank : la base nue s\'ajoute, et une variation se lit objet contre objet',
   near(d.dodge, 2);
   assert.ok(d.taken < 0 && d.ehp > 0);
 });
+
+test('tank : menace, temps de survie et régénération face à un ennemi plus fort', async () => {
+  const { tankKpis: kpis } = await import('../public/lib/tank.js');
+  const gear = [{ stats: { 7: 50, 4: 20, 31: 30, 37: 10, 46: 10 }, armor: 0 }];
+  const same = kpis(gear, { attackerLevel: 30, playerLevel: 30, base: { hp: 500, ap: 60 }, dps: 20 });
+  near(same.hp, 1000);
+  near(same.ap, 100);
+  // Même niveau : raté 5 % − 3 % de toucher, esquive et parade 5 % − 4 × 0,25 % d'expertise.
+  near(same.landed, 100 - 2 - 4 - 4);
+  near(same.threat, 100 * 0.9);
+  near(same.regen, 10);
+  // Aucun évitement ni armure : 20 dégâts/s, moins 2 PV/s de régénération.
+  near(same.survival, 1000 / 18);
+  // Boss trois niveaux au-dessus : il touche plus et rate moins nos attaques.
+  const boss = kpis(gear, { attackerLevel: 33, playerLevel: 30, base: { hp: 500, ap: 60 }, dps: 20 });
+  near(boss.landed, 100 - 5 - 5.5 - 13);
+  assert.ok(boss.threat < same.threat);
+});
+
+test('indice tank : l\'équipement idéal vaut 100 et respecte paires et armes', async () => {
+  const { optimizeWeapons, tankIndex, COMPONENTS } = await import('../public/lib/tank.js');
+  const it = (id, stats, armor = 0) => ({ id, stats, armor });
+  const choices = {
+    head: [it(1, { 7: 10 }), it(2, { 7: 20 })],
+    finger: [it(3, { 7: 5 }), it(4, { 7: 8 }), it(5, { 7: 1 })],
+    '2h': [it(6, { 4: 30 })],
+    mh: [it(7, { 4: 10 })],
+    oh: [it(8, { 7: 30 })],
+  };
+  const value = (items) => items.reduce((sum, i) => sum + (i.stats[7] || 0), 0);
+  const best = optimizeWeapons(choices, {}, value, 3);
+  assert.deepEqual(best.gear.head.map((i) => i.id), [2]);
+  assert.deepEqual(best.gear.finger.map((i) => i.id).sort(), [3, 4]);
+  // L'endurance est en main gauche : l'ensemble main droite + main gauche l'emporte sur la deux mains.
+  assert.equal(best.gear['2h'], undefined);
+  assert.deepEqual(best.gear.oh.map((i) => i.id), [8]);
+
+  const weights = Object.fromEntries(COMPONENTS.map(([k, , w]) => [k, w]));
+  const options = { attackerLevel: 30, playerLevel: 30, base: { hp: 500, ap: 60 }, dps: 20 };
+  const worn = { head: [choices.head[0]] };
+  const index = tankIndex(choices, worn, options, weights);
+  near(index.scoreOf(Object.values(index.ideal.gear).flat()), 100);
+  assert.ok(index.score < 100 && index.score > 0);
+});

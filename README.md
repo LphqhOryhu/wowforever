@@ -80,13 +80,20 @@ donjon, puis l'artisanat avec le total des matériaux (tirés des recettes du cl
 « Mes persos » permet de viser un niveau plus haut que celui du personnage. Les bijoux ne sont notés que si leurs
 statistiques suffisent à les classer, et la note reste une pondération de statistiques.
 
-Pour le **druide tank** (Combat farouche), un **simulateur** suit le bilan. Il calcule des indicateurs sur les seules
-statistiques des objets, personnage nu : vie effective, part des dégâts subis, évitement (esquive + raté), réduction
-par l'armure selon le niveau de l'attaquant, PV, armure, critiques subis en moins, puissance d'attaque, toucher,
-critique et expertise. Puis il montre, emplacement par emplacement, la variation de chaque indicateur si l'on
-change d'objet, avec un tri au choix. Une base nue relevée en jeu (PV, armure, esquive) peut s'y ajouter. Sans talent,
-forme, sort, buff ni effet « Équipé » : formules de WoW Classic (`public/lib/tank.js`), avec les scores de Forever
-convertis aux valeurs du niveau 60 (12 d'esquive = 1 %, 10 de toucher = 1 %, 14 de critique = 1 %).
+Pour le **druide tank** (Combat farouche), un **simulateur** suit le bilan, sur les seules statistiques des objets,
+personnage nu (sans talent, forme, sort, buff, enchantement ni effet « Équipé ») :
+
+- un **indice tank sur 100** qui combine temps de survie (35 %), menace (30 %), dégâts évités (15 %), points de vie
+  (15 %) et régénération (5 %), poids réglables. Chaque composante est rapportée au maximum atteignable sur elle seule ;
+  100 correspond au meilleur équipement accessible selon l'indice, cherché emplacement par emplacement ;
+- l'**ennemi** choisi (normal de ton niveau, élite +2, boss de raid 63) fixe la réduction par l'armure, ce qu'il évite
+  de tes attaques et ses dégâts bruts par seconde (estimés, modifiables) pour le **temps de survie** sans soin ;
+- les KPI de l'équipement porté face à l'équipement idéal, puis la **variation** de chaque KPI et de l'indice objet par
+  objet, avec un tri au choix ;
+- une **base nue** relevée en jeu par une macro (PV, armure, esquive, puissance d'attaque), estimée sinon.
+
+Formules de WoW Classic (`public/lib/tank.js`), non confirmées sur Forever, avec les scores de Forever convertis aux
+valeurs du niveau 60 (12 d'esquive = 1 %, 10 de toucher = 1 %, 14 de critique = 1 %).
 
 ## Guilde
 

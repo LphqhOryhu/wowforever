@@ -1,121 +1,169 @@
-// Simulateur tank du druide : KPI de l'équipement porté, puis variation de chaque KPI objet par objet.
+// Simulateur tank du druide : indice tank sur 100, KPI de l'équipement porté, équipement idéal selon l'indice et
+// variation de chaque KPI objet par objet. Statistiques des objets seules, personnage nu.
 import { rankSlot, SLOTS } from '../lib/gear.js';
-import { KPIS, tankKpis } from '../lib/tank.js';
+import { COMPONENTS, defaultBase, enemyDps, KPIS, tankIndex, tankKpis } from '../lib/tank.js';
 import { setState, state } from '../state.js';
 import { h, itemLink, select, sortedSources, sourceTag } from '../ui.js';
 
-// Macro à lancer nu, en forme humanoïde, sans buff : PV, armure et esquive du personnage déshabillé.
-export const NAKED_MACRO = '/run local _,a=UnitArmor("player") print(UnitHealthMax("player")..";"..a..";"..' +
-  'string.format("%.2f",GetDodgeChance()))';
+// Macro à lancer nu, en forme humanoïde, sans buff : PV ; armure ; esquive % ; puissance d'attaque.
+export const NAKED_MACRO = '/run local _,a=UnitArmor("player") local b,p,n=UnitAttackPower("player") ' +
+  'print(UnitHealthMax("player")..";"..a..";"..string.format("%.2f",GetDodgeChance())..";"..(b+p+n))';
 
-const ATTACKERS = [['same', 'Monstre de ton niveau'], ['elite', 'Élite (+2 niveaux)'], ['boss', 'Boss de raid (niveau 63)']];
+const ENEMIES = [['same', 'Normal de ton niveau'], ['elite', 'Élite (+2 niveaux)'], ['boss', 'Boss de raid (niveau 63)']];
 const attackerLevel = (kind, level) => ({ same: level, elite: level + 2, boss: 63 }[kind] ?? level);
+const slotName = (key) => SLOTS.find((s) => s.key === key).label;
 
+const kpiInfo = (key) => KPIS.find((k) => k[0] === key) || ['index', 'Indice tank', ' pts', 1, 1];
 const fmtKpi = (key, value, signed = false) => {
-  const [, , unit, digits] = KPIS.find((k) => k[0] === key);
+  const [, , unit, digits] = kpiInfo(key);
   const text = value.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   return `${signed && value > 0 ? '+' : ''}${text}${unit}`;
 };
 // Couleur d'une variation : verte si elle améliore le KPI, orange sinon.
 const tone = (key, delta) => {
-  const [, , , digits, sense] = KPIS.find((k) => k[0] === key);
+  const [, , , digits, sense] = kpiInfo(key);
   if (Math.abs(delta) < 0.5 * 10 ** -digits) return 'muted';
   return delta * sense > 0 ? 'new' : 'warn';
 };
+const grade = (pct) => (pct >= 90 ? 'good' : pct >= 60 ? 'mid' : 'low');
 
-// Emplacements comparés : l'objet porté remplacé, ou les deux pour une paire (on garde le meilleur échange).
-const SWAP_SLOTS = SLOTS.map((s) => s.key);
+// L'indice demande de chercher l'équipement idéal : on garde le dernier calcul tant que rien ne change.
+let cache = { key: null };
 
 /**
- * data : la classe ; slots : objets portés par emplacement ; options : { level, side, content, sources, seenOnly }.
+ * data : la classe ; slots : numéros des objets portés par emplacement ;
+ * options : { level, side, content, sources, seenOnly } ; redraw : redessine la page.
  */
 export function tankView({ data, spec, slots, options, redraw }) {
-  const settings = { attacker: 'same', sort: 'ehp', slot: 'chest', base: {}, ...state.tank };
+  const weights0 = Object.fromEntries(COMPONENTS.map(([key, , w]) => [key, w]));
+  const settings = { attacker: 'elite', sort: 'index', slot: 'chest', base: {}, ...state.tank };
+  const weights = { ...weights0, ...settings.weights };
   const save = (patch) => {
     setState({ tank: { ...settings, ...patch } });
     redraw();
   };
   const level = options.content === 'raid' ? 60 : options.level;
-  const kpiOptions = { attackerLevel: attackerLevel(settings.attacker, level), base: settings.base };
-  const worn = Object.values(slots).flat().map((id) => data.items[id]).filter(Boolean);
-  const now = tankKpis(worn, kpiOptions);
-  const naked = tankKpis([], kpiOptions);
+  const enemyLevel = attackerLevel(settings.attacker, level);
+  const base = { ...defaultBase(level), ...Object.fromEntries(Object.entries(settings.base).filter(([, v]) => v > 0)) };
+  const dps = settings.dps > 0 ? settings.dps : enemyDps(settings.attacker, enemyLevel);
+  const kpiOptions = { attackerLevel: enemyLevel, playerLevel: level, base, dps };
 
-  // Les objets de l'emplacement choisi, avec la variation des KPI si on les met à la place de ce qu'on porte.
+  const worn = Object.fromEntries(Object.entries(slots).map(([k, ids]) => [k, ids.map((id) => data.items[id]).filter(Boolean)]));
+  const wornItems = Object.values(worn).flat();
+  const choices = Object.fromEntries(SLOTS.map((s) => [s.key,
+    rankSlot(data, s.key, { ...options, spec: spec.name, lookahead: 0 }).map((r) => r.item)]));
+
+  const key = JSON.stringify([data.token, level, options.side, options.content, [...(options.sources || [])],
+    options.seenOnly, slots, kpiOptions, weights]);
+  if (cache.key !== key) cache = { key, index: tankIndex(choices, worn, kpiOptions, weights) };
+  const index = cache.index;
+  const now = tankKpis(wornItems, kpiOptions);
+  const ideal = index.ideal.gear;
+  const idealKpis = tankKpis(Object.values(ideal).flat(), kpiOptions);
+
+  // Variation des KPI et de l'indice quand on met un objet à la place de ce qu'on porte dans l'emplacement choisi.
   const slotKey = settings.slot;
-  const owned = (slots[slotKey] || []).map((id) => data.items[id]).filter(Boolean);
-  // Une arme à deux mains remplace les deux mains, et inversement.
-  const removedWith = (key) => {
-    if (key === '2h') return [...(slots.mh || []), ...(slots.oh || [])].map((id) => data.items[id]);
-    if (key === 'mh' || key === 'oh') return (slots['2h'] || []).map((id) => data.items[id]);
+  const owned = worn[slotKey] || [];
+  const removedWith = (k) => {
+    if (k === '2h') return [...(worn.mh || []), ...(worn.oh || [])];
+    if (k === 'mh' || k === 'oh') return worn['2h'] || [];
     return [];
   };
-  const sense = KPIS.find((k) => k[0] === settings.sort)[4];
+  const sense = kpiInfo(settings.sort)[4];
   const others = removedWith(slotKey);
-  const candidates = rankSlot(data, slotKey, { ...options, spec: spec.name, lookahead: 0 })
-    .filter((r) => !owned.includes(r.item))
-    .map((r) => {
-      // Pour une paire, on remplace celui des deux qui fait le plus progresser le KPI de tri.
-      const swaps = (owned.length ? owned : [null]).map((from) => {
-        const gear = worn.filter((i) => i !== from && !others.includes(i));
-        const after = tankKpis([...gear, r.item], kpiOptions);
-        return Object.fromEntries(Object.keys(now).map((k) => [k, after[k] - now[k]]));
-      });
-      swaps.sort((a, b) => sense * (b[settings.sort] - a[settings.sort]));
-      return { item: r.item, delta: swaps[0] };
-    })
+  const deltaOf = (item) => {
+    // Pour une paire, on remplace celui des deux qui fait le plus progresser le KPI de tri.
+    const swaps = (owned.length ? owned : [null]).map((from) => {
+      const gear = [...wornItems.filter((i) => i !== from && !others.includes(i)), item];
+      const after = tankKpis(gear, kpiOptions);
+      const delta = Object.fromEntries(Object.keys(now).map((k) => [k, after[k] - now[k]]));
+      delta.index = index.scoreOf(gear) - index.score;
+      return delta;
+    });
+    return swaps.sort((a, b) => sense * (b[settings.sort] - a[settings.sort]))[0];
+  };
+  const candidates = (choices[slotKey] || []).filter((item) => !owned.includes(item))
+    .map((item) => ({ item, delta: deltaOf(item) }))
     .sort((a, b) => sense * (b.delta[settings.sort] - a.delta[settings.sort]))
     .slice(0, 12);
-  const shown = KPIS.filter(([key]) => ['ehp', 'taken', 'avoidance', 'hp', 'armor', 'ap', 'hit'].includes(key));
+  const columns = [['index', 'Indice'], ...KPIS.filter(([k]) =>
+    ['survival', 'threat', 'hp', 'taken', 'avoidance', 'armor', 'regen'].includes(k)).map(([k, n]) => [k, n])];
 
-  const baseInput = (key, label) => h('label', {}, h('span', {}, label),
-    h('input', {
-      type: 'number', min: 0, step: 'any', value: settings.base[key] ?? '', placeholder: '0',
-      onchange: (e) => save({ base: { ...settings.base, [key]: Number(e.target.value) || 0 } }),
-    }));
+  const number = (label, value, placeholder, onchange) => h('label', {}, h('span', {}, label),
+    h('input', { type: 'number', min: 0, step: 'any', value: value ?? '', placeholder, onchange: (e) => onchange(Number(e.target.value) || 0) }));
+  const total = COMPONENTS.reduce((sum, [k]) => sum + (weights[k] || 0), 0) || 1;
+  const source = (item) => sortedSources(item, options.content)[0];
+  const sourceLine = (item) => {
+    const s = source(item);
+    return h('small', {}, s ? s.text : 'Provenance inconnue', s && sourceTag(s.label));
+  };
 
   return [
-    h('h2', {}, 'Simulateur tank : les objets seuls'),
-    h('p', { class: 'muted' },
-      'Indicateurs calculés sur les seules statistiques des objets, personnage nu : sans talent, forme d\'ours, sort, ' +
-      'buff, enchantement ni effet « Équipé » ou « Utiliser ». Formules de WoW Classic, non confirmées sur Forever ; ' +
-      'scores convertis aux valeurs du niveau 60 (12 d\'esquive = 1 %, 10 de toucher = 1 %, 14 de critique = 1 %).'),
+    h('h2', {}, 'Simulateur tank'),
+    h('section', { class: 'report' },
+      h('div', { class: `score ${grade(index.score)}` }, h('b', {}, String(Math.round(index.score))), h('span', {}, '/100')),
+      h('div', {},
+        h('h3', {}, 'Indice tank'),
+        h('p', { class: 'muted' },
+          `100 : le meilleur équipement accessible au niveau ${level} selon cet indice (liste plus bas). Chaque ` +
+          'composante est rapportée au maximum qu\'on peut atteindre sur elle seule, puis pondérée. Statistiques des ' +
+          'objets seules, personnage nu : sans talent, forme d\'ours, sort, buff, enchantement ni effet « Équipé » ou ' +
+          '« Utiliser ». Formules de WoW Classic, non confirmées sur Forever.'),
+        h('p', {}, COMPONENTS.flatMap(([k, name], i) => [i > 0 && ' · ',
+          `${name} ${Math.round((100 * (weights[k] || 0)) / total)} % : `,
+          h('b', {}, index.maxima[k] > 0 ? `${Math.round((100 * now[k]) / index.maxima[k])}/100` : '—')])))),
     h('div', { class: 'controls' },
-      select('Attaquant', settings.attacker, ATTACKERS, (v) => save({ attacker: v })),
-      h('span', { class: 'muted' }, `niveau ${kpiOptions.attackerLevel}`)),
+      select('Ennemi', settings.attacker, ENEMIES, (v) => save({ attacker: v, dps: 0 })),
+      number(`Ses dégâts bruts / s (niveau ${enemyLevel})`, settings.dps || undefined, String(Math.round(dps)),
+        (v) => save({ dps: v }))),
     h('details', {},
-      h('summary', {}, 'Base nue (facultatif)'),
+      h('summary', {}, 'Poids de l\'indice'),
+      h('div', { class: 'controls' }, COMPONENTS.map(([k, name]) =>
+        number(name, weights[k], String(weights0[k]), (v) => save({ weights: { ...weights, [k]: v } })))),
+      h('p', {}, h('button', { class: 'build', onclick: () => save({ weights: weights0 }) }, 'Poids par défaut'))),
+    h('details', {},
+      h('summary', {}, 'Base nue'),
       h('p', { class: 'muted' },
-        'Sans base, les indicateurs ne comptent que les objets. Pour partir de ton personnage, déshabille-le, quitte ' +
-        'les formes et retire tes buffs, puis colle cette ligne dans le chat : elle affiche PV ; armure ; esquive %.'),
+        `Sans saisie, le site estime ton personnage nu : ${base.hp} PV et ${base.ap} de puissance d'attaque au niveau ` +
+        `${level}, 0 d'armure et d'esquive. Pour partir de tes vrais chiffres, déshabille-toi, quitte les formes, ` +
+        'retire tes buffs et colle cette ligne dans le chat : elle affiche PV ; armure ; esquive % ; puissance d\'attaque.'),
       h('p', {}, h('code', {}, NAKED_MACRO), ' ',
         h('button', { class: 'build', onclick: () => navigator.clipboard?.writeText(NAKED_MACRO) }, 'Copier')),
       h('div', { class: 'controls' },
-        baseInput('hp', 'PV nu'), baseInput('armor', 'Armure nue'), baseInput('dodge', 'Esquive nue (%)'))),
-    h('div', { class: 'kpis' }, KPIS.map(([key, name, , , , help]) => h('div', { class: 'kpi', title: help },
+        ...[['hp', 'PV nu'], ['armor', 'Armure nue'], ['dodge', 'Esquive nue (%)'], ['ap', 'Puissance d\'attaque nue']]
+          .map(([k, label]) => number(label, settings.base[k] || undefined, String(defaultBase(level)[k]),
+            (v) => save({ base: { ...settings.base, [k]: v } }))))),
+    h('h3', {}, 'Ton équipement face à l\'équipement idéal'),
+    h('div', { class: 'kpis' }, KPIS.map(([k, name, , , , help]) => h('div', { class: 'kpi', title: help },
       h('span', {}, name),
-      h('b', {}, fmtKpi(key, now[key])),
-      h('small', {}, `objets : ${fmtKpi(key, now[key] - naked[key], true)}`)))),
+      h('b', {}, fmtKpi(k, now[k])),
+      h('small', { class: tone(k, idealKpis[k] - now[k]) },
+        `idéal : ${fmtKpi(k, idealKpis[k])}`)))),
+    h('h3', {}, 'Équipement idéal selon l\'indice'),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'deltas' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Emplacement'), h('th', {}, 'Objet idéal'), h('th', {}, 'Tu portes'))),
+      h('tbody', {}, Object.entries(ideal).filter(([, list]) => list.length).map(([k, list]) => h('tr', {},
+        h('td', {}, slotName(k)),
+        h('td', {}, list.map((item) => h('div', {}, itemLink(item, { colored: true }), sourceLine(item)))),
+        h('td', {}, (worn[k] || []).length
+          ? worn[k].map((item) => h('div', { class: list.includes(item) ? 'new' : '' }, itemLink(item)))
+          : h('span', { class: 'muted' }, '—'))))))),
     h('h3', {}, 'Variation des indicateurs, objet par objet'),
     h('div', { class: 'controls' },
-      select('Emplacement', slotKey, SWAP_SLOTS.map((k) => [k, SLOTS.find((s) => s.key === k).label]),
-        (v) => save({ slot: v })),
-      select('Trier par', settings.sort, KPIS.map(([key, name]) => [key, name]), (v) => save({ sort: v }))),
+      select('Emplacement', slotKey, SLOTS.map((s) => [s.key, s.label]), (v) => save({ slot: v })),
+      select('Trier par', settings.sort, [['index', 'Indice tank'], ...KPIS.map(([k, name]) => [k, name])],
+        (v) => save({ sort: v }))),
     h('p', { class: 'muted' }, owned.length
       ? ['Tu portes ', owned.flatMap((item, i) => [i > 0 && ' et ', itemLink(item)]),
-        '. Chaque ligne montre ce qui change si tu le remplaces par cet objet.']
-      : 'Emplacement vide : chaque ligne montre ce que l\'objet ajoute.'),
+        '. Chaque ligne montre ce qui change si tu le remplaces par cet objet. Indice : points sur 100.']
+      : 'Emplacement vide : chaque ligne montre ce que l\'objet ajoute. Indice : points sur 100.'),
     candidates.length
       ? h('div', { class: 'table-wrap' }, h('table', { class: 'deltas' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Objet'), shown.map(([key, name]) =>
-          h('th', { class: key === settings.sort ? 'sorted' : '' }, name)))),
-        h('tbody', {}, candidates.map(({ item, delta }) => {
-          const source = sortedSources(item, options.content)[0];
-          return h('tr', {},
-            h('td', {}, itemLink(item, { colored: true }),
-              h('small', {}, source ? source.text : 'Provenance inconnue', source && sourceTag(source.label))),
-            shown.map(([key]) => h('td', { class: tone(key, delta[key]) }, fmtKpi(key, delta[key], true))));
-        }))))
+        h('thead', {}, h('tr', {}, h('th', {}, 'Objet'), columns.map(([k, name]) =>
+          h('th', { class: k === settings.sort ? 'sorted' : '' }, name)))),
+        h('tbody', {}, candidates.map(({ item, delta }) => h('tr', {},
+          h('td', {}, itemLink(item, { colored: true }), sourceLine(item)),
+          columns.map(([k]) => h('td', { class: tone(k, delta[k]) }, fmtKpi(k, delta[k], true))))))))
       : h('p', { class: 'muted' }, 'Aucun objet accessible pour cet emplacement avec ces filtres.'),
   ];
 }
