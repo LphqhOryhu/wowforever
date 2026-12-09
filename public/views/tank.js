@@ -169,7 +169,8 @@ export function tankSetup({ data, spec, slots, options }) {
  * Le simulateur : réglages de l'ennemi, des poids et de la base nue, KPI, équipement idéal, test d'un équipement et
  * variation des KPI objet par objet. La note sur 100 de l'indice est celle du bilan, plus haut.
  */
-export function tankView({ data, spec, slots, options, redraw }) {
+/** part : « stats » (indicateurs et réglages), « enemy » (choix de l'ennemi) ou « tools » (tester, comparer). */
+export function tankView({ data, spec, slots, options, redraw, part = 'stats' }) {
   const {
     weights0, settings, weights, level, enemyLevel, base, dps, kpiOptions, worn, wornItems, choices, index,
   } = tankSetup({ data, spec, slots, options });
@@ -221,39 +222,48 @@ export function tankView({ data, spec, slots, options, redraw }) {
     h('b', {}, fmtKpi(k, now[k])),
     h('small', { class: tone(k, idealKpis[k] - now[k]) }, `idéal : ${fmtKpi(k, idealKpis[k])}`));
 
+  const enemyControls = () => h('div', { class: 'controls' },
+    select('Ennemi', settings.attacker, ENEMIES, (v) => save({ attacker: v, dps: 0 })),
+    number(`Ses dégâts bruts / s (niveau ${enemyLevel})`, settings.dps || undefined, String(Math.round(dps)),
+      (v) => save({ dps: v })));
+  const compare = [
+    h('div', { class: 'controls' },
+      select('Emplacement', slotKey, SLOTS.map((s) => [s.key, s.label]), (v) => save({ slot: v })),
+      select('Trier par', settings.sort, [['index', 'Indice tank'], ...KPIS.map(([k, name]) => [k, name])],
+        (v) => save({ sort: v }))),
+    h('p', { class: 'muted' }, owned.length
+      ? ['Tu portes ', owned.flatMap((item, i) => [i > 0 && ' et ', itemLink(item)]),
+        '. Chaque ligne montre ce qui change si tu le remplaces par cet objet. Indice : points sur 100.']
+      : 'Emplacement vide : chaque ligne montre ce que l\'objet ajoute. Indice : points sur 100.'),
+    candidates.length
+      ? h('div', { class: 'table-wrap' }, h('table', { class: 'deltas' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Objet'), columns.map(([k, name]) =>
+          h('th', { class: k === settings.sort ? 'sorted' : '' }, name)))),
+        h('tbody', {}, candidates.map(({ item, delta }) => h('tr', {},
+          h('td', {}, itemLink(item, { colored: true }), sourceLine(item)),
+          columns.map(([k]) => h('td', { class: tone(k, delta[k]) }, fmtKpi(k, delta[k], true))))))))
+      : h('p', { class: 'muted' }, 'Aucun objet accessible pour cet emplacement avec ces filtres.'),
+  ];
+
+  if (part === 'enemy') return [enemyControls()];
+  if (part === 'tools') {
+    return [
+      h('h2', {}, 'Outils du simulateur'),
+      panel('test', 'Tester un équipement', testView({
+        data, choices, worn, ideal, index, kpiOptions, test: settings.test || {}, save,
+      })),
+      panel('compare', 'Comparer les objets d\'un emplacement', compare),
+    ];
+  }
   return [
     h('h2', {}, 'Simulateur tank'),
     h('p', { class: 'muted' },
       'Statistiques des objets seules, personnage nu : sans talent, forme d\'ours, buff, enchantement ni effet ' +
       '« Équipé ». Formules de WoW Classic, non confirmées sur Forever. Survole un indicateur pour sa formule.'),
-    h('div', { class: 'controls' },
-      select('Ennemi', settings.attacker, ENEMIES, (v) => save({ attacker: v, dps: 0 })),
-      number(`Ses dégâts bruts / s (niveau ${enemyLevel})`, settings.dps || undefined, String(Math.round(dps)),
-        (v) => save({ dps: v }))),
+    enemyControls(),
     h('div', { class: 'kpis' }, KPIS.filter(([k]) => MAIN_KPIS.includes(k)).map(kpiCard)),
     panel('kpis', `Autres indicateurs (${KPIS.length - MAIN_KPIS.length})`,
       h('div', { class: 'kpis' }, KPIS.filter(([k]) => !MAIN_KPIS.includes(k)).map(kpiCard))),
-    panel('test', 'Tester un équipement', testView({
-      data, choices, worn, ideal, index, kpiOptions, test: settings.test || {}, save,
-    })),
-    panel('compare', 'Comparer les objets d\'un emplacement', [
-      h('div', { class: 'controls' },
-        select('Emplacement', slotKey, SLOTS.map((s) => [s.key, s.label]), (v) => save({ slot: v })),
-        select('Trier par', settings.sort, [['index', 'Indice tank'], ...KPIS.map(([k, name]) => [k, name])],
-          (v) => save({ sort: v }))),
-      h('p', { class: 'muted' }, owned.length
-        ? ['Tu portes ', owned.flatMap((item, i) => [i > 0 && ' et ', itemLink(item)]),
-          '. Chaque ligne montre ce qui change si tu le remplaces par cet objet. Indice : points sur 100.']
-        : 'Emplacement vide : chaque ligne montre ce que l\'objet ajoute. Indice : points sur 100.'),
-      candidates.length
-        ? h('div', { class: 'table-wrap' }, h('table', { class: 'deltas' },
-          h('thead', {}, h('tr', {}, h('th', {}, 'Objet'), columns.map(([k, name]) =>
-            h('th', { class: k === settings.sort ? 'sorted' : '' }, name)))),
-          h('tbody', {}, candidates.map(({ item, delta }) => h('tr', {},
-            h('td', {}, itemLink(item, { colored: true }), sourceLine(item)),
-            columns.map(([k]) => h('td', { class: tone(k, delta[k]) }, fmtKpi(k, delta[k], true))))))))
-        : h('p', { class: 'muted' }, 'Aucun objet accessible pour cet emplacement avec ces filtres.'),
-    ]),
     panel('settings', 'Réglages : poids de l\'indice et base nue', [
       h('h3', {}, 'Poids de l\'indice'),
       h('div', { class: 'controls' }, COMPONENTS.map(([k, name]) =>

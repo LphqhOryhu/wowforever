@@ -126,3 +126,23 @@ test('bilan tank : note globale de l\'indice et note de chaque emplacement', asy
   assert.deepEqual(neck.targets, []);
   assert.deepEqual(report.weakest.map((r) => r.key), ['head']);
 });
+
+test('améliorations tank : un objet par emplacement, du plus gros gain au plus petit', async () => {
+  const { tankIndex, tankUpgrades, COMPONENTS } = await import('../public/lib/tank.js');
+  const it = (id, stats) => ({ id, stats, armor: 0 });
+  const choices = {
+    head: [it(1, { 7: 10 }), it(2, { 7: 20 }), it(4, { 7: 15 })], neck: [it(3, { 7: 5 })], finger: [], '2h': [], mh: [], oh: [],
+  };
+  const weights = Object.fromEntries(COMPONENTS.map(([k, , w]) => [k, w]));
+  const options = { attackerLevel: 30, playerLevel: 30, base: { hp: 500, ap: 60 }, dps: 20 };
+  const worn = { head: [choices.head[0]] };
+  const index = tankIndex(choices, worn, options, weights);
+  const ups = tankUpgrades(index, worn, choices);
+  const head = ups.find((u) => u.key === 'head');
+  assert.equal(head.item.id, 2);
+  assert.equal(head.replaces, 1);
+  assert.deepEqual(head.alternatives.map((i) => i.id), [4]);
+  const neck = ups.find((u) => u.key === 'neck');
+  assert.ok(neck.empty);
+  assert.ok(ups.every((u, i) => i === 0 || ups[i - 1].gain >= u.gain));
+});

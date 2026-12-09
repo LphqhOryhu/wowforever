@@ -6,6 +6,9 @@ import { ARMORY_SLOTS } from '../lib/character.js';
 import { memberId, toCharacter } from '../lib/guild-rules.js';
 import { planView } from './mine.js';
 
+// Page affichée pour un personnage : son équipement noté, ou les améliorations possibles.
+let persoPage = 'gear';
+
 const MODES = [['normal', 'Normal'], ['pvp', 'JcJ'], ['rp', 'RP'], ['pvp_rp', 'RP-JcJ']];
 const REGIONS = [['us', 'Amériques'], ['eu', 'Europe']];
 const STATS = [
@@ -214,8 +217,17 @@ async function detailView(id) {
           },
         }, 'Ajouter à la guilde')),
       stats.length > 0 && h('p', {}, h('strong', {}, 'Statistiques en jeu : '), stats.join(' · ')),
+      h('div', { class: 'tabs' }, [['gear', 'Mon équipement'], ['upgrades', 'Améliorations']].map(([value, text]) =>
+        h('a', {
+          href: '#', 'aria-current': persoPage === value ? 'page' : undefined,
+          onclick: (e) => {
+            e.preventDefault();
+            persoPage = value;
+            draw();
+          },
+        }, text))),
       ...planView({
-        data, index, spec, level, content, redraw: draw,
+        data, index, spec, level, content, redraw: draw, page: persoPage,
         // Une demande de craft se fait pour un personnage de la guilde.
         requester: guild.state?.members.some((m) => m.id === id) ? id : null,
         // Chemise et tabard ne comptent pas ; les autres objets sont rangés selon l'emplacement de l'armurerie.

@@ -4,7 +4,7 @@ import { loadGuild } from '../guild.js';
 import { FIRST_TALENT_LEVEL, MAX_LEVEL } from '../lib/talents.js';
 import { CLASS_INFO, h, hideTooltip, label as nameOf, load, ROLES } from '../ui.js';
 import { gearView } from './gear.js';
-import { mineView } from './mine.js';
+import { mineView, upgradesView } from './mine.js';
 import { talentView } from './talents.js';
 import { rotationView } from './rotation.js';
 import { prepView } from './prep.js';
@@ -12,6 +12,7 @@ import { prepView } from './prep.js';
 const TABS = {
   gear: ['Équipement BiS', gearView],
   mine: ['Mon équipement', mineView],
+  upgrades: ['Améliorations', upgradesView],
   talents: ['Talents', talentView],
   rotation: ['Rotation', rotationView],
   prep: ['Enchantements et consommables', prepView],

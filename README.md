@@ -73,10 +73,15 @@ message. Les personnages épinglés restent dans le navigateur.
 
 Sans cette recherche, l'onglet « Mon équipement » d'une classe importe les objets par une macro en jeu.
 
-Les deux pages commencent par un **bilan sur 100** : pour chaque emplacement, la part du meilleur objet accessible
-au niveau choisi que tu portes (pour ta spécialisation, ta faction et les provenances cochées), puis une note
-globale où chaque emplacement compte selon sa valeur. Suit la liste des objets **à aller chercher**, rangés par
-donjon, puis l'artisanat avec le total des matériaux (tirés des recettes du client), puis les quêtes et le reste.
+L'équipement se lit sur deux pages : l'onglet « Mon équipement » d'une classe et l'onglet « Améliorations » à côté
+(dans « Mes persos », un sélecteur « Mon équipement / Améliorations »).
+
+- **Mon équipement** : un **bilan sur 100**, avec pour chaque emplacement la part du meilleur objet accessible au
+  niveau choisi que tu portes (pour ta spécialisation, ta faction et les provenances cochées), puis une note globale
+  où chaque emplacement compte selon sa valeur.
+- **Améliorations** : les **meilleures améliorations** à ton niveau, un objet par emplacement (plus deux autres
+  choix), du plus gros gain au plus petit ; puis l'équipement idéal **rangé par lieu** : donjons, artisanat avec le
+  total des matériaux (tirés des recettes du client), quêtes et le reste.
 « Mes persos » permet de viser un niveau plus haut que celui du personnage. Les bijoux ne sont notés que si leurs
 statistiques suffisent à les classer, et la note reste une pondération de statistiques.
 
@@ -98,9 +103,11 @@ personnage nu (sans talent, forme, sort, buff, enchantement ni effet « Équipé
   en partant de l'équipement porté, de l'idéal ou de rien ; l'indice et tous les KPI sont comparés à l'équipement porté ;
 - une **base nue** relevée en jeu par une macro (PV, armure, esquive, puissance d'attaque), estimée sinon.
 
-Le test, la comparaison par emplacement et les réglages (poids, base nue) sont des panneaux repliables qui restent
-ouverts quand la page se redessine. La liste « Gain de chaque amélioration », par poids de statistiques, n'est pas
-montrée au druide tank : le bilan selon l'indice la remplace.
+Les indicateurs et les réglages (poids, base nue) sont sur « Mon équipement » ; le test d'un équipement et la
+comparaison par emplacement sur « Améliorations ». Ce sont des panneaux repliables qui restent ouverts quand la page
+se redessine. Pour le druide tank, les améliorations sont classées par points d'indice tank gagnés, en remplaçant un
+seul objet ; l'équipement idéal, lui, est le meilleur ensemble complet, donc un emplacement peut y avoir un autre
+objet que la meilleure amélioration seule.
 
 Formules de WoW Classic (`public/lib/tank.js`), non confirmées sur Forever, avec les scores de Forever convertis aux
 valeurs du niveau 60 (12 d'esquive = 1 %, 10 de toucher = 1 %, 14 de critique = 1 %).

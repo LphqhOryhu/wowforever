@@ -7,7 +7,7 @@ import { craftOf, CRAFTS } from '../lib/guild-rules.js';
 import { fmt, h, itemLink, sortedSources, sourceTag } from '../ui.js';
 import { ticketBox } from './ticket.js';
 import { tankSetup, tankView } from './tank.js';
-import { COMPONENTS, componentRatio, tankKpis, tankReport } from '../lib/tank.js';
+import { COMPONENTS, componentRatio, tankKpis, tankReport, tankUpgrades } from '../lib/tank.js';
 
 let draft = '';
 
@@ -63,7 +63,7 @@ function tankIntro(tank, level, content) {
 }
 
 /** Bilan : note sur 100, note de chaque emplacement et ce qu'il reste à aller chercher. */
-function reportView({ data, report, level, content, index, tank, sourceOf, requester }) {
+function reportView({ data, report, level, content, index, tank, sourceOf, requester, page }) {
   const tile = (row) => {
     const own = row.own.map((id) => data.items[id]);
     const better = row.targets.map((t) => t.item);
@@ -90,7 +90,8 @@ function reportView({ data, report, level, content, index, tank, sourceOf, reque
     : source.text.split(',')[0]);
   const matName = (id) => data.reagents?.[id] ? (data.reagents[id].fr || data.reagents[id].name) : `Objet ${id}`;
 
-  return [
+  if (page === 'gear') {
+    return [
     h('section', { class: 'report' },
       h('div', { class: `score ${grade(report.score)}` },
         h('b', {}, String(report.score)), h('span', {}, '/100')),
@@ -105,8 +106,12 @@ function reportView({ data, report, level, content, index, tank, sourceOf, reque
         report.weakest.length > 0 && h('p', {}, h('strong', {}, 'Points faibles : '),
           report.weakest.flatMap((r, i) => [i > 0 && ' · ', `${reportLabel(r)} ${r.pct}/100`])))),
     h('div', { class: 'tiles' }, report.rows.map(tile)),
+    ];
+  }
+  return [
     list.count > 0 && h('section', {},
-      h('h2', {}, `À aller chercher : ${plural(list.count, 'objet')}`),
+      h('h2', {}, `Où trouver l'équipement idéal : ${plural(list.count, 'objet')}`),
+      h('p', { class: 'muted' }, 'Les objets qui manquent pour atteindre 100, rangés par lieu.'),
       h('div', { class: 'slots' },
         list.instances.map(({ inst, entries }) => {
           const place = instanceLabel(index, inst);
@@ -140,35 +145,12 @@ function unknownWarning(unknown, placed) {
       : 'Leur emplacement peut apparaître vide.'));
 }
 
-/** Gain de chaque amélioration, selon les poids de statistiques de ForeverDB. */
-function improvementsView({ plan, known, level, content, unknown, placed, tickets, row }) {
-  return [
-    h('h2', {}, 'Gain de chaque amélioration'),
-    h('p', { class: 'lead' },
-      `${known.length} objet${known.length > 1 ? 's' : ''} reconnu${known.length > 1 ? 's' : ''}, au niveau ${level} ` +
-      `(${content === 'raid' ? 'raid' : 'donjons'}). Ton score d'équipement : ${fmt(plan.total)}.`),
-    unknownWarning(unknown, placed),
-    plan.upgrades.length
-      ? h('section', { class: 'slot' },
-        h('h3', {}, 'Prochains objets, du plus utile au moins utile'),
-        h('p', { class: 'muted' },
-          `Chaque pourcentage est la hausse de ton score d'équipement si tu prends cet objet. Tout prendre : ` +
-          `${percent(plan.pct)}. Estimation avec les poids de statistiques de ForeverDB, pas une simulation.`),
-        h('ol', { class: 'upgrades' }, plan.upgrades.slice(0, 15).map(row)))
-      : h('p', {}, 'Aucun objet de la liste ne dépasse ton équipement avec ces filtres.'),
-    tickets && plan.crafts.length > 0 && h('section', { class: 'slot' },
-      h('h3', {}, 'À demander à un artisan de la guilde'),
-      h('p', { class: 'muted' }, 'Le meilleur objet fabricable pour chaque emplacement, du plus utile au moins utile.'),
-      h('ol', { class: 'upgrades' }, plan.crafts.slice(0, 8).map(row))),
-  ];
-}
-
 /**
  * L'équipement reconnu d'un personnage et ses prochaines améliorations.
  * ids : numéros des objets portés ; level et content (« dungeon » ou « raid ») fixent ce qui est accessible.
  * requester : personnage de la guilde qui reçoit les objets, pour proposer d'ouvrir une demande de craft.
  */
-export function planView({ data, spec, ids, level, content, placed, requester, index, redraw }) {
+export function planView({ data, spec, ids, level, content, placed, requester, index, redraw, page = 'gear', upgradesHref }) {
   const { slots, unknown } = assign(data, ids);
   const known = Object.values(slots).flat();
   const w = spec.weights[weightsProfile(content === 'raid' ? 60 : level)];
@@ -192,8 +174,10 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
     const source = sortedSources(u.item, content)[0];
     const old = u.replaces && data.items[u.replaces];
     return h('li', {},
-      h('b', { class: 'gain', title: u.slotPct === null ? '' : `${percent(u.slotPct)} de mieux que l'objet remplacé` },
-        `+${percent(u.pct)}`),
+      u.points !== undefined
+        ? h('b', { class: 'gain', title: 'Points d\'indice tank gagnés' }, `+${fmt(u.points)} pts`)
+        : h('b', { class: 'gain', title: u.slotPct === null ? '' : `${percent(u.slotPct)} de mieux que l'objet remplacé` },
+          `+${percent(u.pct)}`),
       h('div', { class: 'item-main' },
         itemLink(u.item),
         h('small', {}, `${slotLabel(u.key)} · `, old ? ['remplace ', itemLink(old)] : 'emplacement vide ou objet inconnu'),
@@ -203,16 +187,43 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
           u.alternatives.flatMap((a, i) => [i > 0 && ', ', itemLink(a)]))));
   };
 
+  const shared = {
+    data, report, level, content, index, tank, requester: tickets && requester,
+    sourceOf: (item) => sortedSources(item, content)[0],
+  };
+
+  if (page === 'upgrades') {
+    // Druide tank : classement par gain d'indice tank ; sinon par poids de statistiques.
+    const upgrades = tank
+      ? tankUpgrades(tank.index, tank.worn, tank.choices, opaque).map((u) => ({ ...u, points: u.gain }))
+      : plan.upgrades;
+    return [
+      h('h2', {}, `Meilleures améliorations au niveau ${level}`),
+      h('p', { class: 'muted' }, tank
+        ? 'Pour chaque emplacement, l\'objet accessible qui fait le plus monter ton indice tank, puis deux autres ' +
+          'choix. Du plus gros gain au plus petit ; « pts » : points sur 100.'
+        : `Pour chaque emplacement, l'objet accessible qui fait le plus monter ton score d'équipement (poids de ` +
+          `statistiques de ForeverDB). Tout prendre : ${percent(plan.pct)}.`),
+      ...(tank ? tankView({ data, spec, slots, redraw, options: filters, part: 'enemy' }) : []),
+      unknownWarning(unknown, placed),
+      upgrades.length
+        ? h('section', { class: 'slot' }, h('ol', { class: 'upgrades' }, upgrades.slice(0, 15).map(row)))
+        : h('p', {}, 'Aucun objet accessible ne dépasse ton équipement avec ces filtres.'),
+      !tank && tickets && plan.crafts.length > 0 && h('section', { class: 'slot' },
+        h('h3', {}, 'À demander à un artisan de la guilde'),
+        h('p', { class: 'muted' }, 'Le meilleur objet fabricable pour chaque emplacement, du plus utile au moins utile.'),
+        h('ol', { class: 'upgrades' }, plan.crafts.slice(0, 8).map(row))),
+      ...reportView({ ...shared, page: 'upgrades' }),
+      ...(tank ? tankView({ data, spec, slots, redraw, options: filters, part: 'tools' }) : []),
+    ];
+  }
+
   return [
-    ...reportView({
-      data, report, level, content, index, tank, requester: tickets && requester,
-      sourceOf: (item) => sortedSources(item, content)[0],
-    }),
+    ...reportView({ ...shared, page: 'gear' }),
+    upgradesHref && h('p', {}, h('a', { class: 'build', href: upgradesHref }, 'Voir les améliorations possibles →')),
+    unknownWarning(unknown, placed),
     // Pour le druide tank : indicateurs calculés sur les seules statistiques des objets.
     ...(tank ? tankView({ data, spec, slots, redraw, options: filters }) : []),
-    // Pour le druide tank, le bilan selon l'indice remplace la liste par poids de statistiques.
-    ...(tank ? [] : improvementsView({ plan, known, level, content, unknown, placed, tickets, row })),
-    tank && unknownWarning(unknown, placed),
     h('p', { class: 'muted' }, 'Statistiques de ton équipement : ',
       totals(known.map((id) => data.items[id])).map(([stat, value]) => `${STAT_NAMES[stat] || stat} ${value}`)
         .join(' · '),
@@ -225,7 +236,10 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
   ];
 }
 
-export function mineView({ data, index, spec, slug, render }) {
+/** Onglet « Améliorations » : les meilleurs objets accessibles pour l'équipement importé. */
+export const upgradesView = (ctx) => mineView(ctx, 'upgrades');
+
+export function mineView({ data, index, spec, slug, render }, page = 'gear') {
   const ids = state.gear[slug] || [];
 
   const box = h('textarea', {
@@ -264,6 +278,13 @@ export function mineView({ data, index, spec, slug, render }) {
         },
       }, 'Effacer mon équipement')));
 
+  if (!ids.length && page === 'upgrades') {
+    return [
+      h('p', { class: 'lead' }, 'Importe d\'abord ton équipement : les améliorations se calculent à partir de lui.'),
+      h('p', {}, h('a', { class: 'build', href: `#/${slug}/mine?spec=${encodeURIComponent(spec.name)}` },
+        'Importer mon équipement')),
+    ];
+  }
   if (!ids.length) {
     return [
       h('p', { class: 'lead' }, 'Importe ton équipement pour savoir quels objets chercher en priorité et ce qu\'ils t\'apportent.'),
@@ -272,12 +293,15 @@ export function mineView({ data, index, spec, slug, render }) {
     ];
   }
 
+  const plan = planView({
+    data, index, spec, ids, level: effectiveLevel(), content: state.content, requester: myMember()?.id, redraw: render,
+    page, upgradesHref: `#/${slug}/upgrades?spec=${encodeURIComponent(spec.name)}`,
+  });
+  if (page === 'upgrades') return plan;
   return [
     state.stats[slug] && h('p', {}, h('strong', {}, 'Tes statistiques en jeu : '),
       STAT_LABELS.map((name, i) => `${name} ${Math.round(state.stats[slug][i] * 10) / 10}`).join(' · ')),
-    ...planView({
-      data, index, spec, ids, level: effectiveLevel(), content: state.content, requester: myMember()?.id, redraw: render,
-    }),
+    ...plan,
     h('details', {}, h('summary', {}, 'Importer à nouveau'), importer),
   ];
 }

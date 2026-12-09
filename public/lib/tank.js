@@ -333,3 +333,43 @@ export function tankReport(index, worn, ideal, opaque = {}) {
     weakest: counted.filter((r) => r.pct < 100).sort((a, b) => a.pct - b.pct).slice(0, 3),
   };
 }
+
+/**
+ * Améliorations selon l'indice tank : pour chaque emplacement, les objets accessibles qui font monter l'indice si
+ * on les met à la place de ce qu'on porte (le moins bon des deux pour une paire), du plus gros gain au plus petit.
+ * Rend une ligne par emplacement : { key, item, replaces, empty, gain (points sur 100), alternatives }.
+ */
+export function tankUpgrades(index, worn, choices, opaque = {}) {
+  const score = index.scoreOf(Object.values(worn).flat());
+  const wears2h = Boolean(worn['2h']?.length);
+  const out = [];
+  for (const [key, list] of Object.entries(choices)) {
+    if (opaque[key]) continue;
+    // On garde l'ensemble d'armes porté : deux mains seule, ou main droite et main gauche.
+    if (wears2h && (key === 'mh' || key === 'oh')) continue;
+    if (!wears2h && key === '2h' && (worn.mh?.length || worn.oh?.length)) continue;
+    const own = worn[key] || [];
+    const size = key === 'finger' || key === 'trinket' ? 2 : 1;
+    const ranked = [];
+    for (const item of list) {
+      if (own.includes(item)) continue;
+      // Remplir un emplacement vide, sinon remplacer l'objet dont le départ coûte le moins.
+      const swaps = own.length < size ? [null] : own;
+      let best = null;
+      for (const from of swaps) {
+        const gear = { ...worn, [key]: [...own.filter((i) => i !== from), item] };
+        const gain = index.scoreOf(Object.values(gear).flat()) - score;
+        if (!best || gain > best.gain) best = { gain, from };
+      }
+      if (best.gain > 0.05) ranked.push({ item, gain: best.gain, replaces: best.from });
+    }
+    if (!ranked.length) continue;
+    ranked.sort((a, b) => b.gain - a.gain);
+    const [top, ...rest] = ranked;
+    out.push({
+      key, item: top.item, replaces: top.replaces?.id ?? null, empty: !top.replaces, gain: top.gain,
+      alternatives: rest.slice(0, 2).map((r) => r.item),
+    });
+  }
+  return out.sort((a, b) => b.gain - a.gain);
+}
