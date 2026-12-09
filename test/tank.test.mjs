@@ -107,3 +107,22 @@ test('indice tank : les dégâts subis comptent à l\'envers (le minimum vaut 1)
   near(componentRatio('dealt', { dealt: 5 }, 10), 0.5);
   assert.equal(componentRatio('dealt', { dealt: 5 }, 0), null);
 });
+
+test('bilan tank : note globale de l\'indice et note de chaque emplacement', async () => {
+  const { tankIndex, tankReport, COMPONENTS } = await import('../public/lib/tank.js');
+  const it = (id, stats) => ({ id, stats, armor: 0 });
+  const choices = { head: [it(1, { 7: 10 }), it(2, { 7: 20 })], neck: [it(3, { 7: 5 })], finger: [], '2h': [], mh: [], oh: [] };
+  const weights = Object.fromEntries(COMPONENTS.map(([k, , w]) => [k, w]));
+  const options = { attackerLevel: 30, playerLevel: 30, base: { hp: 500, ap: 60 }, dps: 20 };
+  const worn = { head: [choices.head[0]], neck: [choices.neck[0]] };
+  const index = tankIndex(choices, worn, options, weights);
+  const report = tankReport(index, worn, index.ideal.gear);
+  assert.equal(report.score, Math.round(index.score));
+  const head = report.rows.find((r) => r.key === 'head');
+  assert.deepEqual(head.targets.map((t) => t.item.id), [2]);
+  assert.ok(head.pct > 0 && head.pct < 100);
+  const neck = report.rows.find((r) => r.key === 'neck');
+  assert.equal(neck.pct, 100);
+  assert.deepEqual(neck.targets, []);
+  assert.deepEqual(report.weakest.map((r) => r.key), ['head']);
+});

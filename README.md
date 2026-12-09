@@ -80,7 +80,9 @@ donjon, puis l'artisanat avec le total des matériaux (tirés des recettes du cl
 « Mes persos » permet de viser un niveau plus haut que celui du personnage. Les bijoux ne sont notés que si leurs
 statistiques suffisent à les classer, et la note reste une pondération de statistiques.
 
-Pour le **druide tank** (Combat farouche), un **simulateur** suit le bilan, sur les seules statistiques des objets,
+Pour le **druide tank** (Combat farouche), le bilan suit l'**indice tank** décrit ci-dessous au lieu des poids de
+statistiques : la note globale est l'indice, et chaque emplacement est noté par ce que l'objet porté apporte à l'indice
+face à ce qu'y apporterait l'objet de l'équipement idéal. Un **simulateur** suit le bilan, sur les seules statistiques des objets,
 personnage nu (sans talent, forme, sort, buff, enchantement ni effet « Équipé ») :
 
 - un **indice tank sur 100** qui combine temps de survie (30 %), dégâts infligés à l'attaque automatique (30 %, qui

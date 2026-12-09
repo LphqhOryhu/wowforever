@@ -263,3 +263,73 @@ export function tankIndex(choices, worn, kpiOptions, weights) {
   const score = (items) => (100 * value(items)) / (ideal.value || 1);
   return { score: score(Object.values(worn).flat()), current, ideal, maxima, value, scoreOf: score };
 }
+
+// ---------------------------------------------------------------- bilan selon l'indice
+
+// Emplacements du bilan : les anneaux et les bijoux comptent deux fois, les armes forment un seul ensemble.
+const REPORT_SLOTS = [
+  ['head'], ['neck'], ['shoulder'], ['back'], ['chest'], ['wrist'], ['hands'], ['waist'], ['legs'], ['feet'],
+  ['finger', 0], ['finger', 1], ['trinket', 0], ['trinket', 1], ['weapons'], ['ranged'],
+];
+const WEAPONS = ['2h', 'mh', 'oh'];
+
+/**
+ * Bilan d'équipement selon l'indice tank, de même forme que le bilan par poids de statistiques :
+ * { score, rows, weakest }. Chaque ligne note l'emplacement sur 100 : ce que l'objet porté apporte à l'indice
+ * (par rapport à l'emplacement vide), rapporté à ce qu'y apporterait l'objet idéal (100 si on le porte déjà).
+ * index : résultat de tankIndex ; worn et ideal : objets par emplacement ; opaque : emplacements portés mais
+ * inconnus des données.
+ */
+export function tankReport(index, worn, ideal, opaque = {}) {
+  const flat = (gear) => Object.values(gear).flat();
+  const now = index.value(flat(worn));
+  // empty : l'équipement sans les objets de la ligne ; gear : avec l'objet idéal à leur place.
+  const pctWith = (gear, empty) => {
+    const bare = index.value(flat(empty));
+    const best = index.value(flat(gear));
+    if (best <= now) return 100;
+    if (best <= bare) return 0;
+    // Un objet à chercher reste sous 100, même à un arrondi près.
+    return Math.max(0, Math.min(99, Math.round((100 * (now - bare)) / (best - bare))));
+  };
+  const rows = [];
+  for (const [key, n] of REPORT_SLOTS) {
+    if (key === 'weapons') {
+      const own = WEAPONS.flatMap((k) => worn[k] || []);
+      const best = WEAPONS.flatMap((k) => ideal[k] || []);
+      if (!own.length && !best.length) continue;
+      const targets = best.filter((i) => !own.includes(i));
+      const empty = { ...worn };
+      for (const k of WEAPONS) delete empty[k];
+      const gear = { ...empty };
+      for (const k of WEAPONS) if (ideal[k]) gear[k] = ideal[k];
+      rows.push({
+        key, own: own.map((i) => i.id), unknown: Boolean(WEAPONS.some((k) => opaque[k])),
+        targets: targets.map((item) => ({ item })), pct: targets.length ? pctWith(gear, empty) : 100,
+      });
+      continue;
+    }
+    const best = ideal[key] || [];
+    // Pour une paire, les objets idéaux déjà portés d'abord, puis les autres face aux objets idéaux qui manquent.
+    const owned = worn[key] || [];
+    const own = [...owned.filter((i) => best.includes(i)), ...owned.filter((i) => !best.includes(i))];
+    const missing = best.filter((i) => !owned.includes(i));
+    const kept = own.length - owned.filter((i) => !best.includes(i)).length;
+    const slot = n ?? 0;
+    const mine = own[slot];
+    const target = n === undefined ? missing[0] : slot >= kept ? missing[slot - kept] : undefined;
+    if (!mine && !target) continue;
+    const empty = { ...worn, [key]: own.filter((i) => i !== mine) };
+    const gear = { ...empty, [key]: [...empty[key], target] };
+    rows.push({
+      key, pair: n, own: mine ? [mine.id] : [], unknown: Boolean(opaque[key]) && slot >= own.length,
+      targets: target ? [{ item: target }] : [], pct: target ? pctWith(gear, empty) : 100,
+    });
+  }
+  const counted = rows.filter((r) => !r.unknown);
+  return {
+    score: Math.min(100, Math.round(index.score)),
+    rows,
+    weakest: counted.filter((r) => r.pct < 100).sort((a, b) => a.pct - b.pct).slice(0, 3),
+  };
+}

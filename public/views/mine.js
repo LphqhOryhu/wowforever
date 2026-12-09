@@ -6,7 +6,8 @@ import { guild, myMember } from '../guild.js';
 import { craftOf, CRAFTS } from '../lib/guild-rules.js';
 import { fmt, h, itemLink, sortedSources, sourceTag } from '../ui.js';
 import { ticketBox } from './ticket.js';
-import { tankView } from './tank.js';
+import { tankSetup, tankView } from './tank.js';
+import { COMPONENTS, componentRatio, tankKpis, tankReport } from '../lib/tank.js';
 
 let draft = '';
 
@@ -42,8 +43,26 @@ function instanceLabel(index, inst) {
   return r ? { text: r.fr || r.name, href: `#/raids/${r.key}` } : { text: `Instance ${inst}` };
 }
 
+/** Texte du bilan quand il suit l'indice tank : ce que veut dire 100 et la note de chaque composante. */
+function tankIntro(tank, level, content) {
+  const now = tankKpis(tank.wornItems, tank.kpiOptions);
+  const total = COMPONENTS.reduce((sum, [k]) => sum + (tank.weights[k] || 0), 0) || 1;
+  return [
+    h('p', { class: 'muted' },
+      `Indice tank : 100 pour le meilleur équipement accessible au niveau ${level} ` +
+      `(${content === 'raid' ? 'raid compris' : 'hors raid'}) selon cet indice, face à l'ennemi choisi dans le ` +
+      'simulateur plus bas. Statistiques des objets seules, personnage nu. Chaque emplacement est noté par ce que ' +
+      'ton objet apporte à l\'indice face à ce qu\'y apporterait l\'objet idéal : 100 si tu le portes déjà.'),
+    h('p', {}, COMPONENTS.flatMap(([k, name], i) => {
+      const r = componentRatio(k, now, tank.index.maxima[k]);
+      return [i > 0 && ' · ', `${name} ${Math.round((100 * (tank.weights[k] || 0)) / total)} % : `,
+        h('b', {}, r === null ? '—' : `${Math.round(100 * r)}/100`)];
+    })),
+  ];
+}
+
 /** Bilan : note sur 100, note de chaque emplacement et ce qu'il reste à aller chercher. */
-function reportView({ data, report, level, content, index, sourceOf, requester }) {
+function reportView({ data, report, level, content, index, tank, sourceOf, requester }) {
   const tile = (row) => {
     const own = row.own.map((id) => data.items[id]);
     const better = row.targets.map((t) => t.item);
@@ -76,11 +95,11 @@ function reportView({ data, report, level, content, index, sourceOf, requester }
         h('b', {}, String(report.score)), h('span', {}, '/100')),
       h('div', {},
         h('h2', {}, 'Bilan de ton équipement'),
-        h('p', { class: 'muted' },
+        tank ? tankIntro(tank, level, content) : h('p', { class: 'muted' },
           `Proximité avec le meilleur équipement accessible au niveau ${level} (${content === 'raid' ? 'raid compris' : 'hors raid'}), ` +
           'pour ta spécialisation et ta faction, avec les provenances choisies. Chaque emplacement compte selon sa ' +
           'valeur : une arme pèse plus qu\'un cou. Estimation par poids de statistiques, pas une simulation.'),
-        !report.rows.some((r) => r.key === 'trinket') && h('p', { class: 'muted' },
+        !tank && !report.rows.some((r) => r.key === 'trinket') && h('p', { class: 'muted' },
           'Les bijoux ne sont pas notés : leurs effets « Équipé » et « Utiliser » ne sont pas chiffrés.'),
         report.weakest.length > 0 && h('p', {}, h('strong', {}, 'Points faibles : '),
           report.weakest.flatMap((r, i) => [i > 0 && ' · ', `${reportLabel(r)} ${r.pct}/100`])))),
@@ -125,9 +144,13 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
     level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly,
   }, opaque);
 
-  const report = gearReport(data, spec.name, slots, {
-    level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly,
-  }, opaque);
+  const filters = { level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly };
+  // Druide tank : le bilan suit l'indice tank du simulateur, pas les poids de statistiques.
+  const tank = data.token === 'DRUID' && spec.role === 'Tank' && redraw
+    ? tankSetup({ data, spec, slots, options: filters }) : null;
+  const report = tank
+    ? tankReport(tank.index, tank.worn, tank.index.ideal.gear, opaque)
+    : gearReport(data, spec.name, slots, filters, opaque);
 
   const tickets = Boolean(requester && guild.state);
   const row = (u) => {
@@ -147,14 +170,11 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
 
   return [
     ...reportView({
-      data, report, level, content, index, requester: tickets && requester,
+      data, report, level, content, index, tank, requester: tickets && requester,
       sourceOf: (item) => sortedSources(item, content)[0],
     }),
     // Pour le druide tank : indicateurs calculés sur les seules statistiques des objets.
-    ...(data.token === 'DRUID' && spec.role === 'Tank' && redraw ? tankView({
-      data, spec, slots, redraw,
-      options: { level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly },
-    }) : []),
+    ...(tank ? tankView({ data, spec, slots, redraw, options: filters }) : []),
     h('h2', {}, 'Gain de chaque amélioration'),
     h('p', { class: 'lead' },
       `${known.length} objet${known.length > 1 ? 's' : ''} reconnu${known.length > 1 ? 's' : ''}, au niveau ${level} ` +

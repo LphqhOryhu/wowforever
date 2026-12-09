@@ -129,19 +129,16 @@ function testView({ data, choices, worn, ideal, index, kpiOptions, test, save })
 let cache = { key: null };
 
 /**
+ * Réglages du simulateur et indice tank de l'équipement porté.
  * data : la classe ; slots : numéros des objets portés par emplacement ;
- * options : { level, side, content, sources, seenOnly } ; redraw : redessine la page.
+ * options : { level, side, content, sources, seenOnly }.
  */
-export function tankView({ data, spec, slots, options, redraw }) {
+export function tankSetup({ data, spec, slots, options }) {
   const weights0 = Object.fromEntries(COMPONENTS.map(([key, , w]) => [key, w]));
   const settings = { attacker: 'elite', sort: 'index', slot: 'chest', base: {}, ...state.tank };
   // Un tri sur un indicateur qui n'existe plus revient à l'indice.
   if (!KPIS.some(([k]) => k === settings.sort)) settings.sort = 'index';
   const weights = { ...weights0, ...settings.weights };
-  const save = (patch) => {
-    setState({ tank: { ...settings, ...patch } });
-    redraw();
-  };
   const level = options.content === 'raid' ? 60 : options.level;
   const enemyLevel = attackerLevel(settings.attacker, level);
   const base = { ...defaultBase(level), ...Object.fromEntries(Object.entries(settings.base).filter(([, v]) => v > 0)) };
@@ -156,7 +153,23 @@ export function tankView({ data, spec, slots, options, redraw }) {
   const key = JSON.stringify([data.token, level, options.side, options.content, [...(options.sources || [])],
     options.seenOnly, slots, kpiOptions, weights]);
   if (cache.key !== key) cache = { key, index: tankIndex(choices, worn, kpiOptions, weights) };
-  const index = cache.index;
+  return {
+    weights0, settings, weights, level, enemyLevel, base, dps, kpiOptions, worn, wornItems, choices, index: cache.index,
+  };
+}
+
+/**
+ * Le simulateur : réglages de l'ennemi, des poids et de la base nue, KPI, équipement idéal, test d'un équipement et
+ * variation des KPI objet par objet. La note sur 100 de l'indice est celle du bilan, plus haut.
+ */
+export function tankView({ data, spec, slots, options, redraw }) {
+  const {
+    weights0, settings, weights, level, enemyLevel, base, dps, kpiOptions, worn, wornItems, choices, index,
+  } = tankSetup({ data, spec, slots, options });
+  const save = (patch) => {
+    setState({ tank: { ...settings, ...patch } });
+    redraw();
+  };
   const now = tankKpis(wornItems, kpiOptions);
   const ideal = index.ideal.gear;
   const idealKpis = tankKpis(Object.values(ideal).flat(), kpiOptions);
@@ -200,10 +213,9 @@ export function tankView({ data, spec, slots, options, redraw }) {
 
   return [
     h('h2', {}, 'Simulateur tank'),
-    h('section', { class: 'report' },
-      h('div', { class: `score ${grade(index.score)}` }, h('b', {}, String(Math.round(index.score))), h('span', {}, '/100')),
+    h('section', {},
       h('div', {},
-        h('h3', {}, 'Indice tank'),
+        h('h3', {}, `Indice tank : ${Math.round(index.score)}/100`),
         h('p', { class: 'muted' },
           `100 : le meilleur équipement accessible au niveau ${level} selon cet indice (liste plus bas). Chaque ` +
           'composante est rapportée au maximum qu\'on peut atteindre sur elle seule, puis pondérée. Statistiques des ' +
