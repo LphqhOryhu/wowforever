@@ -1,7 +1,6 @@
 // Métiers de fabrication d'un personnage : paliers, montée de la compétence, et ce qu'il peut fabriquer d'utile, pour
 // lui et pour les autres persos du même camp.
-import { loadWorn } from '../armory.js';
-import { addWornItems, assign, PROFESSION_FR } from '../lib/character.js';
+import { assign, dress, PROFESSION_FR } from '../lib/character.js';
 import { CRAFT_PATHS } from '../lib/craft-paths.js';
 import { craftPicks, materialsFor, rankAt, RANKS, skillCap, stepsLeft } from '../lib/crafting.js';
 import { aimedSources, reachableFor, scoreItem, weightsProfile } from '../lib/gear.js';
@@ -23,11 +22,11 @@ const PREVIEW_LEVELS = 5;
 /** Score de ce que le personnage porte, par emplacement (le plus faible des deux pour les anneaux et les bijoux). */
 async function wornScores(char, data) {
   if (!char.ids.length) return {};
-  addWornItems(data, await loadWorn(), char.ids);
+  const ids = dress(data, await load('worn-items').catch(() => null), char.ids, char.worn);
   const spec = data.specs.find((s) => s.name === char.spec);
   const w = spec.weights[weightsProfile(char.level)];
-  return Object.fromEntries(Object.entries(assign(data, char.ids).slots).map(([key, ids]) =>
-    [key, Math.min(...ids.map((id) => scoreItem(data.items[id], w, data.token)))]));
+  return Object.fromEntries(Object.entries(assign(data, ids).slots).map(([key, list]) =>
+    [key, Math.min(...list.map((id) => scoreItem(data.items[id], w, data.token)))]));
 }
 
 /** Les pièces de ce métier qui servent à ce personnage, mieux que ce qu'il porte. */

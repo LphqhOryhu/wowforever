@@ -150,6 +150,25 @@ export function addWornItems(data, worn, ids) {
   return added;
 }
 
+/**
+ * Prépare les objets d'un perso pour les calculs. own : ce que Blizzard dit de ses objets (roster.js, « worn »). Un objet
+ * à bonus aléatoire n'a pas de statistiques dans les données du site : la version portée est rangée à part, sous un
+ * numéro négatif, pour ne pas changer l'objet de base des classements. Rend les numéros à utiliser, dans le même ordre.
+ */
+export function dress(data, worn, ids, own) {
+  addWornItems(data, { ...own, ...worn }, ids);
+  return ids.map((id) => {
+    const mine = own?.[id];
+    const base = data.items[id];
+    if (!mine?.s || !base || Object.keys(base.stats).length) return id;
+    data.items[-id] = {
+      ...base, id: -id, name: mine.n, fr: mine.n, stats: mine.s, armor: mine.a ?? base.armor, dps: mine.d ?? base.dps,
+      random: undefined, wornOnly: true,
+    };
+    return -id;
+  });
+}
+
 /** Range les objets portés par emplacement ; les objets inconnus ou en trop sont renvoyés à part. */
 export function assign(data, ids) {
   const slots = {};

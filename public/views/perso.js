@@ -1,9 +1,9 @@
 // Fiche d'un de mes persos : une barre latérale et cinq onglets (stuff et infos, roadmap, améliorations, métiers,
 // talents). La liste et le formulaire sont dans views/roster.js.
-import { armory, loadWorn } from '../armory.js';
+import { armory } from '../armory.js';
 import { guild, loadGuild } from '../guild.js';
 import { unlinked, withArmory } from '../lib/armory.js';
-import { addWornItems, assign, gearReport, STAT_LABELS } from '../lib/character.js';
+import { assign, dress, gearReport, STAT_LABELS } from '../lib/character.js';
 import { aimedSources, reachableFor } from '../lib/gear.js';
 import { craftOf } from '../lib/guild-rules.js';
 import { withImport } from '../lib/roster.js';
@@ -28,8 +28,8 @@ const update = (id, patch) => setState({ chars: state.chars.map((c) => (c.id ===
 const limitsAt = (index, level) => ({ sources: aimedSources(state.sources), reachable: reachableFor(index, level) });
 
 /** Ce que planView attend de l'équipement d'un personnage. */
-const placedOf = (char) =>
-  (char.slots ? new Map(char.slots.map(([id, key]) => [id, { key, name: `Objet ${id}` }])) : undefined);
+const placedOf = (char, ids) =>
+  (char.slots ? new Map(char.slots.map(([id, key], i) => [ids[i], { key, name: `Objet ${id}` }])) : undefined);
 const requesterOf = (char) =>
   char.name && guild.state?.members.find((m) => m.name.toLowerCase() === char.name.toLowerCase())?.id;
 
@@ -38,7 +38,7 @@ const requesterOf = (char) =>
 let editing = false;
 
 function gearTab(ctx) {
-  const { char, data, spec, index, save, redraw, tabHref } = ctx;
+  const { char, ids, data, spec, index, save, redraw, tabHref } = ctx;
   const onread = (got) => {
     save(withImport(char, got, Date.now()));
   };
@@ -106,7 +106,7 @@ function gearTab(ctx) {
   return [
     h('h1', {}, 'Stuff et infos'), facts, link,
     ...planView({
-      data, index, spec, ids: char.ids, placed: placedOf(char), level: char.level, content: contentAt(char.level),
+      data, index, spec, ids, placed: placedOf(char, ids), level: char.level, content: contentAt(char.level),
       requester: requesterOf(char), redraw, page: 'gear', upgradesHref: tabHref('ameliorations'),
       limits: limitsAt(index, char.level),
     }),
@@ -201,7 +201,7 @@ function makersNote(char, index, report) {
 const targets = new Map();
 const contentAt = (level) => (level < MAX_LEVEL ? 'dungeon' : state.content);
 
-function upgradesTab({ char, data, spec, index, redraw, tabHref }) {
+function upgradesTab({ char, ids, data, spec, index, redraw, tabHref }) {
   const level = Math.max(char.level, targets.get(char.id) ?? 0);
   const content = contentAt(level);
   const limits = limitsAt(index, level);
@@ -225,13 +225,13 @@ function upgradesTab({ char, data, spec, index, redraw, tabHref }) {
         },
       }, text))));
 
-  const report = gearReport(data, spec.name, char.ids.length ? assign(data, char.ids).slots : {}, {
+  const report = gearReport(data, spec.name, ids.length ? assign(data, ids).slots : {}, {
     level, side: char.side, content, seenOnly: state.seenOnly, ...limits,
   });
   const makers = makersNote(char, index, report);
   if (char.ids.length) {
     return [h('h1', {}, 'Améliorations'), controls, makers, ...planView({
-      data, index, spec, ids: char.ids, placed: placedOf(char), level, content, requester: requesterOf(char), redraw,
+      data, index, spec, ids, placed: placedOf(char, ids), level, content, requester: requesterOf(char), redraw,
       page: 'upgrades', limits,
     })];
   }
@@ -297,9 +297,8 @@ async function sheetView(id, wanted) {
     return [h('h1', {}, 'Perso introuvable'), h('p', {}, 'Il n\'est pas dans ce navigateur. ', h('a', { href: '#/' },
       'Voir mes persos'))];
   }
-  const [data, index, worn] = await Promise.all([load(first.cls), load('index'), loadWorn(),
+  const [data, index, worn] = await Promise.all([load(first.cls), load('index'), load('worn-items').catch(() => null),
     loadGuild()]);
-  addWornItems(data, worn, first.ids);
   // Un métier de récolte n'a pas d'onglet : sa part est dans la roadmap.
   const tabs = TABS.filter(([key]) => key !== 'metiers' || craftsOf(first).length > 0);
   const [tab, , view] = tabs.find(([key]) => key === (wanted ?? '')) || tabs[0];
@@ -324,7 +323,6 @@ async function sheetView(id, wanted) {
     const before = craftsOf(find(id)).length;
     if (patch.level) peek = null;
     update(id, patch);
-    addWornItems(data, worn, find(id).ids);
     if (Boolean(craftsOf(find(id)).length) !== Boolean(before)) dispatchEvent(new HashChangeEvent('hashchange'));
     else draw();
   }
@@ -346,7 +344,8 @@ async function sheetView(id, wanted) {
     const spec = data.specs.find((s) => s.name === char.spec) || data.specs[0];
     let nodes;
     try {
-      nodes = await view({ char, data, spec, index, save, redraw: draw, tabHref });
+      const ids = dress(data, worn, char.ids, char.worn);
+      nodes = await view({ char, ids, data, spec, index, save, redraw: draw, tabHref });
     } catch (e) {
       console.error(e);
       nodes = [h('p', { class: 'warn' }, e.message)];

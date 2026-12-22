@@ -1,6 +1,7 @@
 // « Mes persos » : les personnages du joueur. Ils restent dans son navigateur ; un lien les emmène ailleurs.
-// Un personnage : { id, name, cls, spec, race, side, level, professions, ids, slots, stats, at, from, done }.
+// Un personnage : { id, name, cls, spec, race, side, level, professions, ids, slots, worn, stats, at, from, done }.
 // at et from : date et origine de l'équipement (« armory » pour l'armurerie de Blizzard, sinon l'import en jeu).
+// worn : les objets tels que Blizzard les décrit, avec leur bonus aléatoire (format de data/worn-items.json).
 import { GAME_SLOTS, PROFESSION_FR, STAT_LABELS } from './character.js';
 import { MAX_SKILL } from './guild-rules.js';
 import { clampLevel } from './leveling.js';
@@ -37,6 +38,18 @@ const newId = () => Math.random().toString(36).slice(2, 10).padEnd(6, '0');
 
 const itemId = (id) => Number.isInteger(id) && id > 0 && id < 10_000_000;
 
+/** Les objets portés décrits par Blizzard, réduits à ce que le site utilise, ou null. */
+export function cleanWorn(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const items = Object.entries(raw).filter(([id, w]) => itemId(Number(id)) && typeof w?.n === 'string' && w.i > 0)
+    .slice(0, MAX_ITEMS).map(([id, w]) => [id, {
+      n: w.n.slice(0, 120), i: Number(w.i),
+      ...(w.s && { s: Object.fromEntries(Object.entries(w.s).filter(([k, v]) => k > 0 && Number.isFinite(v))) }),
+      ...(w.a > 0 && { a: Number(w.a) }), ...(w.d > 0 && { d: Number(w.d) }), ...(w.w && { w: true }),
+    }]);
+  return items.length ? Object.fromEntries(items) : null;
+}
+
 /**
  * Un personnage sûr à partir de données venues du navigateur, d'un lien ou d'un import, ou null si sa classe est
  * inconnue. classes : la liste des classes de data/index.json.
@@ -70,6 +83,7 @@ export function cleanChar(raw, classes) {
     professions,
     ids,
     slots: slots.length ? slots : null,
+    worn: cleanWorn(raw.worn),
     stats: stats ? raw.stats : null,
     at: Number.isFinite(raw.at) ? raw.at : null,
     from: raw.from === 'armory' ? 'armory' : null,
@@ -91,6 +105,7 @@ export function withImport(char, got, at) {
     professions: got.professions.length ? got.professions : char.professions,
     ids: got.ids,
     slots: got.placed ? [...got.placed].map(([id, p]) => [id, p.key]) : null,
+    worn: null,
     stats: got.stats,
     at,
     from: null,
@@ -129,10 +144,10 @@ export function mergeChars(chars, incoming) {
       continue;
     }
     const old = list[at];
-    const { ids, slots, stats, at: date, from } = c.ids.length ? c : old;
+    const { ids, slots, worn, stats, at: date, from } = c.ids.length ? c : old;
     const skillOf = (p) => p.skill ?? old.professions.find((x) => x.profession === p.profession)?.skill ?? null;
     list[at] = {
-      ...c, id: old.id, name: c.name || old.name, done: old.done, ids, slots, stats, at: date, from,
+      ...c, id: old.id, name: c.name || old.name, done: old.done, ids, slots, worn, stats, at: date, from,
       professions: c.professions.length ? c.professions.map((p) => ({ ...p, skill: skillOf(p) })) : old.professions,
     };
   }

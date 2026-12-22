@@ -10,6 +10,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Tests et lecture de l'armurerie avant de fusionner, sans rien publier.
+  pull_request:
   schedule:
     - cron: '23 * * * *'
 
@@ -19,15 +21,15 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
-      # Le passage de l'heure ne publie que s'il a lu au moins un perso.
-      publish: ${{ github.event_name != 'schedule' || steps.armory.outputs.read > 0 }}
+      # Seule la branche main publie ; le passage de l'heure, seulement s'il a lu au moins un perso.
+      publish: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || steps.armory.outputs.read > 0) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,7 +49,9 @@ jobs:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
       - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: public
 

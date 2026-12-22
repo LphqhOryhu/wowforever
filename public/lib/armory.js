@@ -1,6 +1,6 @@
 // Équipement des persos lu sur l'armurerie de Blizzard (data/armory.json, écrit par scripts/fetch-armory.mjs).
 // Un perso du navigateur suit celui de l'armurerie dès qu'ils ont la même classe et le même nom.
-import { cleanChar, RACES } from './roster.js';
+import { cleanChar, cleanWorn, RACES } from './roster.js';
 
 const fold = (name) => String(name || '').normalize('NFC').trim().toLowerCase().replace(/[\s-]+/g, ' ');
 const same = (char, found) => char.cls === found.cls && fold(char.name) === fold(found.name);
@@ -18,18 +18,24 @@ export function withArmory(char, found) {
     professions: found.professions.length ? found.professions : char.professions,
     ids: found.slots.map(([id]) => id),
     slots: found.slots,
+    worn: cleanWorn(found.worn),
     stats: null,
     at: found.at,
     from: 'armory',
   };
 }
 
-/** Met à jour les persos déjà reliés, quand l'armurerie est plus récente. Rend la même liste si rien ne change. */
+const gearOf = ({ slots, worn }) => JSON.stringify([slots, cleanWorn(worn)]);
+/** L'armurerie en sait plus : une déconnexion plus récente, ou la même, lue plus en détail. */
+const newer = (found, char) => (found.at ?? 0) > (char.at ?? 0)
+  || (found.at === char.at && char.from === 'armory' && gearOf(found) !== gearOf(char));
+
+/** Met à jour les persos déjà reliés, quand l'armurerie en sait plus. Rend la même liste si rien ne change. */
 export function syncChars(chars, armory) {
   let changed = false;
   const next = chars.map((char) => {
     const found = armory.find((a) => same(char, a));
-    if (!found?.slots.length || (found.at ?? 0) <= (char.at ?? 0)) return char;
+    if (!found?.slots.length || !newer(found, char)) return char;
     changed = true;
     return withArmory(char, found);
   });

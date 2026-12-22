@@ -13,7 +13,6 @@ const { GITHUB_ACTIONS, GITHUB_OUTPUT, BLIZZARD_CLIENT_ID: id, BLIZZARD_CLIENT_S
 const say = (level, text) => console.log(GITHUB_ACTIONS ? `::${level}::${text}` : text);
 
 const chars = [];
-const items = {};
 try {
   const { region = 'eu', persos = [] } = await json('persos.json');
   if (!persos.length) say('notice', 'Armurerie : aucun nom dans persos.json.');
@@ -22,9 +21,10 @@ try {
     const [{ classes }, token] = [await json('public/data/index.json'), await accessToken(id.trim(), secret.trim())];
     for (const name of persos) {
       try {
-        const { char, items: worn } = await readCharacter(region, name, { token, classes });
+        const { char, unread } = await readCharacter(region, name, { token, classes });
         chars.push(char);
-        Object.assign(items, worn);
+        for (const { n, s } of Object.values(char.worn)) console.log(`  ${n} ${s ? JSON.stringify(s) : ''}`);
+        if (unread.length) console.log(`  Statistiques non reconnues :\n  ${unread.join('\n  ')}`);
         say('notice', `Armurerie : ${char.name}, niveau ${char.level}, ${char.slots.length} objet${char.slots.length > 1 ? 's' : ''}.`);
       } catch (e) {
         say('warning', `Armurerie : ${name}, ${e.message}`);
@@ -36,5 +36,5 @@ try {
 }
 
 await mkdir(path.join(ROOT, 'public/data'), { recursive: true });
-await writeFile(path.join(ROOT, 'public/data/armory.json'), `${JSON.stringify({ readAt: Date.now(), chars, items })}\n`);
+await writeFile(path.join(ROOT, 'public/data/armory.json'), `${JSON.stringify({ readAt: Date.now(), chars })}\n`);
 if (GITHUB_OUTPUT) await appendFile(GITHUB_OUTPUT, `read=${chars.length}\n`);

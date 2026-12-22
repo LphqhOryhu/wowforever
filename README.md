@@ -111,8 +111,11 @@ sans addon. À préparer une fois :
 Le workflow Pages lit alors ces persos à chaque publication et toutes les heures (`npm run armory`), et range le
 résultat dans `public/data/armory.json`, jamais commité. Sur l'accueil, « Récupérer leur équipement » les relie à ta
 liste ; ensuite chaque visite prend ce qui est plus récent que ce que la fiche a déjà. Un import par `/fgg` plus récent
-est gardé, et la spécialisation choisie aussi. Un objet que le site ne connaît pas est noté avec les caractéristiques
-données par Blizzard.
+est gardé, et la spécialisation choisie aussi. Un objet inconnu du site, ou dont il n'a que la version de base (bonus
+aléatoire), est noté avec les caractéristiques données par Blizzard, enchantements non compris.
+
+Une pull request lance les mêmes étapes sans rien publier : le journal de « Équipement des persos » montre les objets lus,
+et ceux dont les statistiques n'ont pas été reconnues.
 
 - Un perso n'est dans l'API qu'à partir du niveau 10, tel qu'à sa dernière déconnexion, et seulement si « Community
   Sites and Apps » est autorisé dans la confidentialité du compte Battle.net.

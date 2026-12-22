@@ -58,22 +58,49 @@ export async function accessToken(id, secret, get = fetch) {
   return token;
 }
 
+// Bonus d'un enchantement aléatoire (« of the Bear »), écrits « +7 Stamina », -> numéros de statistique.
+const BONUSES = {
+  strength: 4, agility: 3, stamina: 7, intellect: 5, spirit: 6, defense: 12, armor: 50, 'attack power': 38,
+  'ranged attack power': 39, 'spell power': 45, 'damage and healing spells': 45, 'healing spells': 41, healing: 41,
+  'holy spell damage': 84, 'fire spell damage': 85, 'nature spell damage': 86, 'frost spell damage': 87,
+  'shadow spell damage': 88, 'arcane spell damage': 89, 'mana every 5 sec': 43, 'mana per 5 sec': 43,
+};
+/** Un enchantement posé par un joueur ou temporaire (poison, huile) ne fait pas partie de l'objet. */
+const added = ({ enchantment_slot: slot } = {}) =>
+  (slot?.type ? /PERMANENT|TEMPORARY|SOCKET|USE/i.test(slot.type) : slot?.id === 0 || slot?.id === 1);
+
+/** Statistiques d'un objet porté : les siennes et celles de son enchantement aléatoire, sans les compter deux fois. */
+function statsOf(item) {
+  const stats = {};
+  for (const s of item.stats || []) {
+    const key = STATS[s?.type?.type];
+    if (key && !s.is_negated && Number.isFinite(s.value)) stats[key] = (stats[key] || 0) + s.value;
+  }
+  const own = { ...stats };
+  for (const e of item.enchantments || []) {
+    const [, value, name] = /^\+(\d+) (.+?)\.?$/.exec(String(e?.display_string ?? '').trim()) || [];
+    const key = BONUSES[name?.toLowerCase()];
+    if (key && !added(e) && own[key] !== Number(value)) stats[key] = (stats[key] || 0) + Number(value);
+  }
+  return stats;
+}
+
 /**
- * Caractéristiques des objets portés, au format de data/worn-items.json : elles servent quand le site ne connaît pas
- * l'objet. Une statistique inconnue est ignorée.
+ * Objets portés, au format de data/worn-items.json. Ils servent quand le site ne connaît pas l'objet, ou seulement sa
+ * version de base. equipment : la réponse en anglais, pour lire les bonus ; french : la même, pour les noms.
  */
-export function wornItems(equipment) {
+export function wornItems(equipment, french) {
+  const names = new Map((french?.equipped_items || []).map((i) => [i?.slot?.type, i?.name]));
   const items = {};
   for (const i of equipment?.equipped_items || []) {
     const wand = i?.item_class?.id === WEAPON && i.item_subclass?.id === WAND;
     const inv = wand ? INVENTORY.RANGEDRIGHT : INVENTORY[i?.inventory_type?.type];
     if (!Number.isInteger(i?.item?.id) || !inv || !ARMORY_SLOTS[i.slot?.type] || !i.name) continue;
-    const stats = (i.stats || []).filter((s) => STATS[s?.type?.type] && !s.is_negated && Number.isFinite(s.value))
-      .map((s) => [STATS[s.type.type], s.value]);
+    const stats = statsOf(i);
     const dps = Number(i.weapon?.dps?.value) || 0;
     items[i.item.id] = {
-      n: i.name, i: inv,
-      ...(stats.length && { s: Object.fromEntries(stats) }),
+      n: names.get(i.slot.type) || i.name, i: inv,
+      ...(Object.keys(stats).length && { s: stats }),
       ...(i.armor?.value > 0 && { a: i.armor.value }),
       ...(dps && { d: Math.round(dps * 10) / 10 }),
       ...(wand && { w: true }),
@@ -81,6 +108,12 @@ export function wornItems(equipment) {
   }
   return items;
 }
+
+/** Ce que Blizzard dit des objets dont aucune statistique n'a été reconnue, pour le journal du workflow. */
+export const unreadItems = (equipment, items) => (equipment?.equipped_items || [])
+  .filter((i) => items[i?.item?.id] && !items[i.item.id].s && (i.stats || i.enchantments))
+  .map((i) => `${i.name} (${i.item.id}) : ${JSON.stringify({ stats: i.stats?.map((x) => [x.type?.type, x.value]),
+    enchantments: i.enchantments?.map((x) => [x.display_string, x.enchantment_slot]) })}`);
 
 const skillOf = (p) => p.skill_points ?? Math.max(0, ...(p.tiers || []).map((t) => t?.skill_points || 0));
 
@@ -118,7 +151,10 @@ export function toSiteChar({ summary, equipment, professions, specializations },
 const NOT_FOUND = 'introuvable. Il faut le niveau 10, une déconnexion à ce niveau, et « Community Sites and Apps » ' +
   'autorisé dans la confidentialité du compte Battle.net.';
 
-/** Lit un personnage et ses objets. Les métiers et les talents sont facultatifs : sans eux, le reste est gardé. */
+/**
+ * Lit un personnage et ses objets. Les métiers, les talents et les noms français sont facultatifs : sans eux, le reste
+ * est gardé. unread : les objets dont les statistiques n'ont pas été reconnues.
+ */
 export async function readCharacter(region, fullName, { token, classes, get = fetch }) {
   if (!profileUrl(region, fullName)) throw new Error('nom ou région invalide : écris « Prénom Nom ».');
   const ask = async (part = '', locale = 'en_US') => {
@@ -129,9 +165,8 @@ export async function readCharacter(region, fullName, { token, classes, get = fe
     if (!res.ok) throw new Error(`Blizzard a répondu ${res.status}.`);
     return res.json();
   };
-  const optional = (part) => ask(part).catch(() => null);
-  // L'équipement est demandé en français pour le nom des objets ; le reste se lit sur les noms anglais.
-  const equipment = await ask('/equipment', 'fr_FR');
+  const optional = (part, locale) => ask(part, locale).catch(() => null);
+  const equipment = await ask('/equipment');
   const char = toSiteChar({
     summary: await ask(),
     equipment,
@@ -139,5 +174,6 @@ export async function readCharacter(region, fullName, { token, classes, get = fe
     specializations: await optional('/specializations'),
   }, classes);
   if (!char) throw new Error('classe inconnue du site.');
-  return { char, items: wornItems(equipment) };
+  const worn = wornItems(equipment, await optional('/equipment', 'fr_FR'));
+  return { char: { ...char, worn }, unread: unreadItems(equipment, worn) };
 }
