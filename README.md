@@ -8,6 +8,7 @@ Site de fans en français consacré au **PvE** de **World of Warcraft: Forever**
 - **Donjons** (23) : boss, butin classé pour ton personnage, chances de tomber, quêtes de donjon, mécaniques
   relevées dans les journaux de combat.
 - **Raids** (Barrow Deeps, Hyjal Summit, Onyxia) : date d'ouverture, préparation, accès, boss et butin connu.
+- **Leveling** : une route du niveau 1 au niveau 60 (mage gnome, Alliance) qui dit où aller et quoi faire à ton niveau.
 
 ## Démarrer
 
@@ -149,6 +150,22 @@ sont dans `data/guild.json`, protégées par un code commun (affiché au lanceme
 Dans « Mes persos » et « Mon équipement », les améliorations fabricables proposent d'envoyer la demande à l'artisan
 le plus adapté (recette connue d'abord, puis niveau de métier le plus haut).
 
+## Leveling
+
+La page « Leveling » suit une route : mage gnome de l'Alliance, en Givre, avec herboristerie et minage. Tape un niveau
+et elle affiche la zone, les tâches à cocher, le donjon du moment et ses donneurs de quêtes, les sorts, le point de
+talent, la récolte et les à-côtés (sacs gratuits, livres, sac de couchage). Le niveau et les cases restent dans le
+navigateur. Côté Horde, la page est masquée.
+
+- La route est saisie à la main dans `public/lib/leveling.js` : étapes, donjons conseillés, à-côtés. Garde les
+  identifiants des tâches, ils sont mémorisés avec les cases cochées.
+- Les noms de donjons, d'objets et de talents viennent des données du site. Les « plus gros gains du moment » aussi :
+  c'est le classement des pages d'équipement, limité aux objets devenus les meilleurs de leur emplacement depuis 5
+  niveaux, sans butin mondial ni chance de tomber sous 1 %.
+- `test/leveling.test.mjs` vérifie que chaque niveau a son étape, que les donjons existent dans leur tranche et que
+  l'ordre des talents est légal : relance `npm test` après une modification ou un `npm run update`.
+- La bannière est dessinée par `public/views/landscape.js` (SVG, sans image du jeu).
+
 ## La faction
 
 Le bouton « Alliance / Horde », en haut de chaque page, est mémorisé dans le navigateur. Il masque ce qui est
@@ -200,6 +217,7 @@ dans `phrases.mjs`. Relance ensuite `npm run build`.
 | [wago.tools](https://wago.tools/) (exports CSV des tables du client) | noms et textes officiels en français | textes de Blizzard Entertainment |
 | [Armurerie Blizzard](https://worldofwarcraft.blizzard.com/) | emplacement et caractéristiques de 2 objets absents de ForeverDB (`manual/worn-items.json`) | faits relevés à la main |
 | [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/dungeons/) | butin par boss, niveaux et entrée des 5 donjons absents de ForeverDB (`manual/dungeons.json`) | faits relevés à la main ; aucun texte repris |
+| Guides de joueurs (liste sur la page « Sources ») | zones, quêtes, XP, coordonnées et à-côtés de la page « Leveling » (`public/lib/leveling.js`) | faits relevés à la main ; aucun texte repris |
 
 **Data from ForeverDB.net (https://foreverdb.net)**
 
@@ -228,7 +246,8 @@ ne sont pas utilisés non plus.
 - Les objets viennent du client Forever, mais une partie des provenances et des taux de butin vient de WoW Classic
   (signalée « Classic »). La case « Seulement les objets vus en jeu » écarte les objets non confirmés par des joueurs.
 - Les infobulles montrent les caractéristiques, pas les effets « Équipé » ou « Utiliser ».
-- Le JcJ et le jeu en solo sont volontairement absents.
+- Le JcJ est volontairement absent. Le jeu en solo se limite à la page « Leveling », qui ne couvre qu'une route.
+- La route de leveling donne des niveaux à un ou deux près, et des noms de PNJ parfois en anglais.
 - Aucun build propre au raid n'est publié : en raid, le site montre les builds PvE de niveau 60.
 - Barrow Deeps et Hyjal Summit : seuls les noms des boss sont connus avant leur ouverture ; le butin d'Onyxia vient
   de WoW Classic.

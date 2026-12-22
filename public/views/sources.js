@@ -5,6 +5,25 @@ const row = (name, href, text, links = []) =>
   h('li', {}, h('a', { href }, name), ` — ${text} `,
     links.map(([label, url]) => [' ', h('a', { href: url }, label)]));
 
+const LEVELING_GUIDES = [
+  ['ByteTavern (route Alliance)', 'https://bytetavern.com/wow-forever-alliance-leveling-route/'],
+  ['ConquestCapped (donjons)', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-dungeon-leveling/'],
+  ['ConquestCapped (quêtes de mage)', 'https://conquestcapped.com/guides/fr/wow-forever/mage-class-quests/'],
+  ['ConquestCapped (livres)', 'https://conquestcapped.com/guides/wow-forever/wow-forever-library-books/'],
+  ['ConquestCapped (herboristerie)', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-herbalism/'],
+  ['ConquestCapped (minage)', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-mining/'],
+  ['Sheep Happens (équipement)', 'https://sheephappens.app/en/gear/'],
+  ['stillsixty (talents)', 'https://www.stillsixty.com/leveling/mage'],
+  ['wow-forever.gg (départ gnome)', 'https://wow-forever.gg/guides/leveling/gnome/'],
+  ['wow-forever.gg (Héritage)', 'https://wow-forever.gg/guides/systems/legacy/'],
+  ['games.gg (Dun Morogh)', 'https://games.gg/world-of-warcraft/guides/wow-forever-dun-morogh/'],
+  ['Kami Labs (sac de couchage)', 'https://kami-labs.fr/wow-forever/wow-forever-sac-de-couchage-douillet/'],
+  ['FrostyBoost (sac de couchage)', 'https://frostyboost.com/fr/blog/guides/wow-forever-cozy-sleeping-bag'],
+  ['WoW Handbook (sacs gratuits)', 'https://wowhandbook.com/leveling/bags/'],
+  ['WoW Gold Farms (composants rares)', 'https://wowgoldfarms.com/guides/forever/bountiful-harvest-wow-forever/'],
+  ['Leprestore (Voile d\'hiver)', 'https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-winter-veil-guide/'],
+];
+
 export async function sourcesView() {
   const index = await load('index');
   return [
@@ -27,6 +46,10 @@ export async function sourcesView() {
         'noms et textes officiels en français, tirés des tables du client WoW Forever et, pour une partie des ' +
         'objets, de WoW Classic Era. Ils appartiennent à Blizzard Entertainment.'),
     ),
+    h('h2', {}, 'Page Leveling'),
+    h('p', {}, 'Zones, quêtes, XP, coordonnées et à-côtés relevés à la main, sans reprendre de texte, sur ces guides ' +
+      '(décembre 2026) : ',
+      LEVELING_GUIDES.map(([name, url], n) => [n > 0 && ', ', h('a', { href: url }, name)]), '.'),
     h('p', { class: 'muted' },
       'Les noms, textes et icônes du jeu appartiennent à Blizzard Entertainment. Les données marquées « Classic » ' +
       'viennent de WoW Classic et ne sont pas confirmées sur Forever. Les explications de rotation, les titres de ' +

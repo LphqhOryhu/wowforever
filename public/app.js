@@ -5,6 +5,7 @@ import { homeView } from './views/home.js';
 import { classView } from './views/class.js';
 import { dungeonListView, dungeonView } from './views/dungeons.js';
 import { raidListView, raidView } from './views/raids.js';
+import { levelingView } from './views/leveling.js';
 import { sourcesView } from './views/sources.js';
 import { persosView } from './views/persos.js';
 import { guildView } from './views/guild.js';
@@ -31,6 +32,7 @@ function resolve(page, sub, query) {
   if (serverless && (page === 'guilde' || page === 'persos')) return serverOnlyView();
   if (page === 'guilde') return guildView(sub);
   if (page === 'persos') return persosView(sub);
+  if (page === 'leveling') return levelingView();
   if (page === 'sources') return sourcesView();
   return homeView();
 }
@@ -59,6 +61,7 @@ function drawNav(index, page) {
     !serverless && h('span', { class: 'separator' }),
     link('#/dungeons', 'Donjons', page === 'dungeons'),
     link('#/raids', 'Raids', page === 'raids'),
+    link('#/leveling', 'Leveling', page === 'leveling'),
     h('span', { class: 'separator' }),
     ...index.classes.map((c) => {
       const [label, color] = CLASS_INFO[c.slug];

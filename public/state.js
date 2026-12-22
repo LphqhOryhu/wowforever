@@ -30,6 +30,8 @@ export const state = {
   tank: stored.tank && typeof stored.tank === 'object' ? stored.tank : {},
   // Dernier import en jeu, par classe : nom, niveau, métiers et emplacement des objets.
   profiles: stored.profiles && typeof stored.profiles === 'object' ? stored.profiles : {},
+  // Page Leveling : niveau saisi et tâches cochées.
+  leveling: stored.leveling && typeof stored.leveling === 'object' ? stored.leveling : {},
 };
 
 /** En raid, tout se calcule au niveau 60. */

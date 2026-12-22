@@ -18,7 +18,10 @@ export async function homeView() {
       h('strong', {}, guild.state ? guild.state.name : 'Guilde'),
       h('small', {}, guild.state
         ? `${guild.state.members.length} personnages · ${guild.state.tickets.filter((t) => ['open', 'accepted'].includes(t.status)).length} demandes de craft en cours`
-        : 'Entre le code de ta guilde : roster, artisans et demandes de craft.'))),
+        : 'Entre le code de ta guilde : roster, artisans et demandes de craft.')),
+    h('a', { class: 'card', href: '#/leveling' },
+      h('strong', {}, 'Leveling'),
+      h('small', {}, 'Route du mage gnome (Alliance) : où aller, quoi faire et quel donjon lancer à ton niveau.'))),
     h('h2', {}, 'Raids'),
     h('div', { class: 'cards' }, index.raids.map(raidCard)),
     h('h2', {}, 'Choisis ta spécialisation'),
