@@ -22,7 +22,7 @@ export const state = {
   me: stored.me || { cls: 'warrior', spec: null },
   // Objets portés importés, par classe : { warrior: [numéros d'objets] }.
   gear: stored.gear && typeof stored.gear === 'object' ? stored.gear : {},
-  // Personnages épinglés dans « Mes persos ».
+  // Personnages épinglés sur la page « Armurerie ».
   pins: Array.isArray(stored.pins) ? stored.pins : [],
   // Statistiques du personnage relevées en jeu, par classe.
   stats: stored.stats && typeof stored.stats === 'object' ? stored.stats : {},
@@ -30,6 +30,10 @@ export const state = {
   tank: stored.tank && typeof stored.tank === 'object' ? stored.tank : {},
   // Dernier import en jeu, par classe : nom, niveau, métiers et emplacement des objets.
   profiles: stored.profiles && typeof stored.profiles === 'object' ? stored.profiles : {},
+  // « Mes persos » : les personnages du joueur (voir lib/roster.js).
+  chars: Array.isArray(stored.chars) ? stored.chars.filter((c) => typeof c?.id === 'string') : [],
+  // Page Leveling : niveau saisi et tâches cochées.
+  leveling: stored.leveling && typeof stored.leveling === 'object' ? stored.leveling : {},
 };
 
 /** En raid, tout se calcule au niveau 60. */

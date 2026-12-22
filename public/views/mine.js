@@ -104,8 +104,11 @@ function tankIntro(tank, level, content) {
   ];
 }
 
-/** Bilan : note sur 100, note de chaque emplacement et ce qu'il reste à aller chercher. */
-function reportView({ data, report, level, content, index, tank, sourceOf, requester, page }) {
+/**
+ * Bilan : note sur 100, note de chaque emplacement et ce qu'il reste à aller chercher.
+ * bare : personnage sans équipement importé, la page « upgrades » liste alors l'équipement idéal sans le comparer.
+ */
+export function reportView({ data, report, level, content, index, tank, sourceOf, requester, page, bare = false }) {
   const tile = (row) => {
     const own = row.own.map((id) => data.items[id]);
     const better = row.targets.map((t) => t.item);
@@ -123,7 +126,7 @@ function reportView({ data, report, level, content, index, tank, sourceOf, reque
   const entry = (e, extra) => h('li', {},
     h('div', { class: 'item-main' },
       itemLink(e.item, { colored: true }),
-      h('small', {}, `${reportLabel(e.row)} · ${e.row.pct}/100 aujourd'hui`, extra ? ` · ${extra}` : '',
+      h('small', {}, reportLabel(e.row), bare ? '' : ` · ${e.row.pct}/100 aujourd'hui`, extra ? ` · ${extra}` : '',
         e.source && sourceTag(e.source.label)),
       requester && guild.state && craftOf(e.item) && ticketBox(e.item, requester)));
   // Boss qui le laisse tomber, ou nom de la quête de donjon.
@@ -153,8 +156,10 @@ function reportView({ data, report, level, content, index, tank, sourceOf, reque
   return [
     list.count > 0 && h('section', {},
       h('h2', {}, `Où trouver l'équipement idéal : ${plural(list.count, 'objet')}`),
-      h('p', { class: 'muted' }, 'Les objets qui manquent pour atteindre 100, rangés par lieu.'),
-      h('div', { class: 'slots' },
+      h('p', { class: 'muted' }, bare
+        ? 'Le meilleur objet accessible pour chaque emplacement, rangé par lieu.'
+        : 'Les objets qui manquent pour atteindre 100, rangés par lieu.'),
+      h('div', { class: 'slots by-place' },
         list.instances.map(({ inst, entries }) => {
           const place = instanceLabel(index, inst);
           return h('section', { class: 'slot' },
@@ -191,19 +196,22 @@ function unknownWarning(unknown, placed) {
  * L'équipement reconnu d'un personnage et ses prochaines améliorations.
  * ids : numéros des objets portés ; level et content (« dungeon » ou « raid ») fixent ce qui est accessible.
  * requester : personnage de la guilde qui reçoit les objets, pour proposer d'ouvrir une demande de craft.
+ * limits : options de classement en plus des filtres du site (sources, reachable : voir rankSlot).
  */
-export function planView({ data, spec, ids, level, content, placed, requester, index, redraw, page = 'gear', upgradesHref }) {
+export function planView({
+  data, spec, ids, level, content, placed, requester, index, redraw, page = 'gear', upgradesHref, limits = {},
+}) {
   const { slots, unknown } = assign(data, ids);
   const known = Object.values(slots).flat();
   const w = spec.weights[weightsProfile(content === 'raid' ? 60 : level)];
   // placed : numéro d'objet -> { slot du site, nom }, quand la source dit où l'objet est porté.
   const opaque = {};
   for (const id of unknown) if (placed?.get(id)) opaque[placed.get(id).key] = (opaque[placed.get(id).key] || 0) + 1;
-  const plan = upgradePlan(data, spec.name, slots, {
-    level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly,
-  }, opaque);
-
-  const filters = { level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly };
+  const filters = {
+    level, side: state.side, content, sources: state.sources, seenOnly: state.seenOnly, ...limits,
+  };
+  const sourceOf = (item) => sortedSources(item, content, filters.reachable)[0];
+  const plan = upgradePlan(data, spec.name, slots, filters, opaque);
   // Druide tank : le bilan suit l'indice tank du simulateur, pas les poids de statistiques.
   const tank = data.token === 'DRUID' && spec.role === 'Tank' && redraw
     ? tankSetup({ data, spec, slots, options: filters }) : null;
@@ -213,7 +221,7 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
 
   const tickets = Boolean(requester && guild.state);
   const row = (u) => {
-    const source = sortedSources(u.item, content)[0];
+    const source = sourceOf(u.item);
     const old = u.replaces && data.items[u.replaces];
     return h('li', {},
       u.points !== undefined
@@ -229,10 +237,7 @@ export function planView({ data, spec, ids, level, content, placed, requester, i
           u.alternatives.flatMap((a, i) => [i > 0 && ', ', itemLink(a)]))));
   };
 
-  const shared = {
-    data, report, level, content, index, tank, requester: tickets && requester,
-    sourceOf: (item) => sortedSources(item, content)[0],
-  };
+  const shared = { data, report, level, content, index, tank, requester: tickets && requester, sourceOf };
 
   if (page === 'upgrades') {
     // Druide tank : classement par gain d'indice tank ; sinon par poids de statistiques.
@@ -343,8 +348,8 @@ export function mineView({ data, index, worn, spec, slug, render }, page = 'gear
   if (!ids.length) {
     return [
       h('p', { class: 'lead' }, 'Importe ton équipement pour savoir quels objets chercher en priorité et ce qu\'ils t\'apportent.'),
-      h('p', { class: 'muted' }, 'L\'import en jeu donne aussi ton niveau et tes métiers. La recherche dans « Mes ' +
-        'persos » passe par l\'armurerie, qui bloque souvent les recherches automatiques.'),
+      h('p', { class: 'muted' }, 'L\'import en jeu donne aussi ton niveau et tes métiers. La page « Armurerie » dépend ' +
+        'd\'un autre site, qui bloque souvent les recherches automatiques.'),
       notice && h('p', { class: 'warn' }, notice),
       importer,
     ];

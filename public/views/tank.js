@@ -138,7 +138,7 @@ let cache = { key: null };
 /**
  * Réglages du simulateur et indice tank de l'équipement porté.
  * data : la classe ; slots : numéros des objets portés par emplacement ;
- * options : { level, side, content, sources, seenOnly }.
+ * options : { level, side, content, sources, seenOnly, reachable }.
  */
 export function tankSetup({ data, spec, slots, options }) {
   const weights0 = Object.fromEntries(COMPONENTS.map(([key, , w]) => [key, w]));
@@ -158,7 +158,7 @@ export function tankSetup({ data, spec, slots, options }) {
     rankSlot(data, s.key, { ...options, spec: spec.name, lookahead: 0 }).map((r) => r.item)]));
 
   const key = JSON.stringify([data.token, level, options.side, options.content, [...(options.sources || [])],
-    options.seenOnly, slots, kpiOptions, weights]);
+    options.seenOnly, Boolean(options.reachable), slots, kpiOptions, weights]);
   if (cache.key !== key) cache = { key, index: tankIndex(choices, worn, kpiOptions, weights) };
   return {
     weights0, settings, weights, level, enemyLevel, base, dps, kpiOptions, worn, wornItems, choices, index: cache.index,
@@ -211,7 +211,7 @@ export function tankView({ data, spec, slots, options, redraw, part = 'stats' })
 
   const number = (label, value, placeholder, onchange) => h('label', {}, h('span', {}, label),
     h('input', { type: 'number', min: 0, step: 'any', value: value ?? '', placeholder, onchange: (e) => onchange(Number(e.target.value) || 0) }));
-  const source = (item) => sortedSources(item, options.content)[0];
+  const source = (item) => sortedSources(item, options.content, options.reachable)[0];
   const sourceLine = (item) => {
     const s = source(item);
     return h('small', {}, s ? s.text : 'Provenance inconnue', s && sourceTag(s.label));

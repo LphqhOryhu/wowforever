@@ -79,9 +79,13 @@ const ORDER = {
   raid: ['r', 'd', 'Q', 'c', 'e', 'q', 'R', 'm', 'v', 'w', 'x', 'o'],
 };
 
-/** Les provenances de ma faction, les plus utiles au contenu choisi d'abord. */
-export const sortedSources = (item, content) =>
-  sourcesFor(item, state.side).sort((a, b) => ORDER[content].indexOf(a.k) - ORDER[content].indexOf(b.k));
+/**
+ * Les provenances de ma faction, les plus utiles au contenu choisi d'abord. reachable : dit si une provenance est à
+ * portée (voir reachableFor) ; les autres passent alors en dernier.
+ */
+export const sortedSources = (item, content, reachable = () => true) =>
+  sourcesFor(item, state.side).sort((a, b) =>
+    reachable(b) - reachable(a) || ORDER[content].indexOf(a.k) - ORDER[content].indexOf(b.k));
 
 /** Nom français quand il existe, sinon le nom anglais. */
 export const label = (thing) => thing.fr || thing.name;

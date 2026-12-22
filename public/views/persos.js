@@ -1,9 +1,11 @@
-// Mes persos : recherche sur l'armurerie, personnages épinglés et prochaines améliorations de chacun.
+// Armurerie : recherche d'un personnage, personnages épinglés et prochaines améliorations de chacun.
+// Les persos du joueur sont ailleurs : views/roster.js (accueil) et views/perso.js (fiche).
 import { addMember, codeHeaders, guild, loadGuild } from '../guild.js';
 import { setState, state } from '../state.js';
 import { CLASS_INFO, h, label, load, ROLES, select } from '../ui.js';
 import { addWornItems, ARMORY_SLOTS } from '../lib/character.js';
 import { memberId, toCharacter } from '../lib/guild-rules.js';
+import { cleanChar, mergeChars, raceKey } from '../lib/roster.js';
 import { planView } from './mine.js';
 
 // Page affichée pour un personnage : son équipement noté, ou les améliorations possibles.
@@ -100,7 +102,7 @@ function listView() {
   h('button', { class: 'build', type: 'submit' }, 'Rechercher'));
 
   return [
-    h('h1', {}, 'Mes persos'),
+    h('h1', {}, 'Armurerie'),
     h('p', { class: 'muted' },
       'La recherche lit la fiche publique du personnage sur armorywowforever.com : son nom est envoyé à ce site. ' +
       'Épingle un personnage pour le retrouver ici.'),
@@ -201,7 +203,19 @@ async function detailView(id) {
             savePins(isPinned ? state.pins.filter((p) => idOf(p) !== id) : [...state.pins, char]);
             draw();
           },
-        }, isPinned ? 'Retirer des épinglés' : 'Épingler')),
+        }, isPinned ? 'Retirer des épinglés' : 'Épingler'),
+        h('button', {
+          class: 'build',
+          onclick: () => {
+            const mine = cleanChar({
+              ...char, spec: spec.name, race: raceKey(char.race), at: char.fetchedAt, stats: null, professions: [],
+              slots: char.items.filter((i) => ARMORY_SLOTS[i.slot]).map((i) => [i.id, ARMORY_SLOTS[i.slot]]),
+            }, index.classes);
+            const chars = mergeChars(state.chars, [mine]);
+            setState({ chars });
+            location.hash = `#/perso/${chars.find((c) => c.name === mine.name && c.cls === mine.cls).id}`;
+          },
+        }, 'Ajouter à mes persos')),
       message && h('p', { class: 'warn' }, message),
       guild.state && !guild.state.members.some((m) => m.id === id) && h('p', { class: 'muted' },
         'Ce personnage n\'est pas dans la guilde : ajoute-le pour demander aux artisans les objets fabricables. ',
@@ -243,7 +257,7 @@ async function detailView(id) {
   await draw();
   const [region, mode, name] = decodeURIComponent(id).split('~');
   return [
-    h('p', {}, h('a', { href: '#/persos' }, '← Mes persos')),
+    h('p', {}, h('a', { href: '#/persos' }, '← Armurerie')),
     h('h1', {}, (pinned(id) || recent.get(id))?.name ?? name.replace(/-/g, ' ')),
     root,
     h('p', { class: 'muted' }, `Fiche ${region.toUpperCase()} · ${mode}.`),
