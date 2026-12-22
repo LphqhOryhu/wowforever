@@ -21,8 +21,10 @@ try {
     const [{ classes }, token] = [await json('public/data/index.json'), await accessToken(id.trim(), secret.trim())];
     for (const name of persos) {
       try {
-        const char = await readCharacter(region, name, { token, classes });
+        const { char, unread } = await readCharacter(region, name, { token, classes });
         chars.push(char);
+        for (const { n, s } of Object.values(char.worn)) console.log(`  ${n} ${s ? JSON.stringify(s) : ''}`);
+        if (unread.length) console.log(`  Statistiques non reconnues :\n  ${unread.join('\n  ')}`);
         say('notice', `Armurerie : ${char.name}, niveau ${char.level}, ${char.slots.length} objet${char.slots.length > 1 ? 's' : ''}.`);
       } catch (e) {
         say('warning', `Armurerie : ${name}, ${e.message}`);

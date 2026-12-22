@@ -111,7 +111,8 @@ export function itemTooltip(item) {
 }
 
 // Fiche de l'objet sur Wowhead, section Forever (même forme d'adresse que celle de l'armurerie).
-export const itemUrl = (id) => `https://www.wowhead.com/forever/item=${id}`;
+// Un numéro négatif est la version portée d'un objet à bonus aléatoire (voir dress, dans lib/character.js).
+export const itemUrl = (id) => `https://www.wowhead.com/forever/item=${Math.abs(id)}`;
 
 /** Lien vers la fiche ForeverDB, avec infobulle. colored : couleur de rareté (quand elle est connue). */
 export function itemLink(item, { colored = false } = {}) {

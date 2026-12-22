@@ -92,6 +92,19 @@ const DARK = '#241c00';
 
 /** Un personnage par classe ; les autres classes ont un voyageur à capuche, à leur couleur. */
 const FIGURES = {
+  // Démoniste, capuche sombre, flamme verte dans la main et petit démon à ses pieds.
+  warlock: () => [
+    ellipse(-2, 2, 56, 7, SHADE),
+    path('M-24 1C-30-34-20-70 2-74S30-34 26 1Z', '#6b4fa3'), path('M4-74C24-70 30-34 26 1H10C14-26 14-54 4-74Z', SHADE),
+    path('M-5-62H10L14 1H-7Z', '#3a2a61'), path('M-25-6H26V1H-25Z', '#a99ae0'), path('M-22-34H25V-28H-23Z', '#d9a441'),
+    path('M8-60C20-64 30-64 40-68L44-57C34-50 20-46 8-48Z', '#6b4fa3'), circle(45, -63, 5.5, '#8fae6b'),
+    path('M46-68C34-78 44-88 44-102 56-92 62-80 54-69Z', '#5fc23a'), path('M48-70C42-77 48-83 48-91 55-84 57-77 52-70Z', '#e2f9a8'),
+    circle(6, -83, 13, '#8fae6b'), path('M-16-70C-24-108 20-116 25-86 15-100-1-96-6-66Z', '#3a2a61'),
+    circle(11, -84, 2.3, '#f6e04a'), circle(2, -84, 2.3, '#f6e04a'),
+    path('M-50 1C-54-14-48-26-40-26S-28-14-31 1Z', '#b5532c'), circle(-40, -31, 9, '#c96a3b'),
+    path('M-47-36-53-49-42-40ZM-34-37-29-50-38-40Z', '#7a3218'), circle(-43, -32, 1.8, '#f6e04a'),
+    circle(-37, -32, 1.8, '#f6e04a'),
+  ],
   // Mage gnome, chapeau pointu et bâton lumineux.
   mage: () => [
     ellipse(6, 1, 34, 6, SHADE),

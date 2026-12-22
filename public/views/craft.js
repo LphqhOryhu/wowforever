@@ -1,9 +1,8 @@
 // Métiers de fabrication d'un personnage : paliers, montée de la compétence, et ce qu'il peut fabriquer d'utile, pour
 // lui et pour les autres persos du même camp.
-import { addWornItems, assign, PROFESSION_FR } from '../lib/character.js';
-import {
-  craftPicks, LEATHER_SPECS, LEATHER_STEPS, LEATHER_TRAINERS, materialsFor, rankAt, RANKS, skillCap, stepsLeft,
-} from '../lib/crafting.js';
+import { assign, dress, PROFESSION_FR } from '../lib/character.js';
+import { CRAFT_PATHS } from '../lib/craft-paths.js';
+import { craftPicks, materialsFor, rankAt, RANKS, skillCap, stepsLeft } from '../lib/crafting.js';
 import { aimedSources, reachableFor, scoreItem, weightsProfile } from '../lib/gear.js';
 import { CRAFTS, MAX_SKILL } from '../lib/guild-rules.js';
 import { hasProfession } from '../lib/route.js';
@@ -23,11 +22,11 @@ const PREVIEW_LEVELS = 5;
 /** Score de ce que le personnage porte, par emplacement (le plus faible des deux pour les anneaux et les bijoux). */
 async function wornScores(char, data) {
   if (!char.ids.length) return {};
-  addWornItems(data, await load('worn-items').catch(() => null), char.ids);
+  const ids = dress(data, await load('worn-items').catch(() => null), char.ids, char.worn);
   const spec = data.specs.find((s) => s.name === char.spec);
   const w = spec.weights[weightsProfile(char.level)];
-  return Object.fromEntries(Object.entries(assign(data, char.ids).slots).map(([key, ids]) =>
-    [key, Math.min(...ids.map((id) => scoreItem(data.items[id], w, data.token)))]));
+  return Object.fromEntries(Object.entries(assign(data, ids).slots).map(([key, list]) =>
+    [key, Math.min(...list.map((id) => scoreItem(data.items[id], w, data.token)))]));
 }
 
 /** Les pièces de ce métier qui servent à ce personnage, mieux que ce qu'il porte. */
@@ -48,7 +47,7 @@ const pickRow = (p, data) => h('li', {},
   h('b', { class: `rank-tag${p.rank === 1 ? ' best' : ''}` }, p.rank === 1 ? 'Le mieux' : `${p.rank}e choix`),
   h('div', { class: 'item-main' },
     itemLink(p.item, { colored: true }),
-    h('small', {}, `${p.slot} · compétence ${p.source.skill} · niveau ${p.usableAt}`),
+    h('small', {}, `${p.slot} · compétence ${p.skill} · niveau ${p.usableAt}`),
     h('small', {}, materials(p.source.mats, data.reagents))));
 
 function rankSection(char, job, save) {
@@ -56,7 +55,7 @@ function rankSection(char, job, save) {
   const cap = skillCap(char.level);
   const now = skill && rankAt(skill);
   const next = RANKS.find((r) => r.max > (now ? now.max : 0) && r.skill > 0);
-  const trainers = profession === 'Leatherworking' ? LEATHER_TRAINERS[char.side] : {};
+  const trainers = CRAFT_PATHS[profession]?.trainers[char.side] || {};
   const wait = next && [
     skill && skill < next.skill && `encore ${next.skill - skill} points`,
     char.level < next.level && `encore ${next.level - char.level} niveau${next.level - char.level > 1 ? 'x' : ''}`,
@@ -83,22 +82,45 @@ function rankSection(char, job, save) {
           wait ? `Il te faut ${wait}.` : 'Tu peux y aller maintenant.')]));
 }
 
-/** Une étape du parcours : ce qu'on fabrique, combien, et avec quoi. */
-const stepRow = (s, crafts) => h('li', {},
+// Ce qu'un métier de récolte apporte : pour soi, puis à demander à un autre perso.
+const SUPPLIES = {
+  Skinning: ['Tu dépeces : le cuir ne te coûte que du temps.', 'Le cuir'],
+  Mining: ['Tu mines : les barres et les pierres ne te coûtent que du temps.', 'Les barres et les pierres'],
+  Herbalism: ['Tu cueilles : les plantes ne te coûtent que du temps.', 'Les plantes'],
+};
+const teammates = (char) => state.chars.filter((c) => c.side === char.side);
+
+/** Qui peut fournir les matériaux de ce parcours, parmi mes persos du même camp. */
+function supplyNotes(char, path, index) {
+  return path.supply.map((job) => {
+    const [mine, what] = SUPPLIES[job];
+    if (hasProfession(char, job)) return mine;
+    const names = teammates(char).filter((c) => hasProfession(c, job)).map((c) => {
+      const { skill } = c.professions.find((p) => p.profession === job);
+      return charTitle(c, index) + (skill ? ` (${PROFESSION_FR[job]} ${skill})` : '');
+    });
+    return names.length > 0 && `${what} : demande à ${names.join(' ou ')}.`;
+  }).concat(path.buy).filter(Boolean);
+}
+
+/** Une étape du parcours : ce qu'on fabrique, combien, et avec quoi. gifts : métiers de mes persos du même camp. */
+const stepRow = (s, crafts, gifts) => h('li', {},
   h('b', {}, `${s.from} à ${s.to}`),
   h('div', { class: 'item-main' },
     h('span', {}, `${s.left ?? s.count} × `, s.item && crafts.has(s.item)
       ? itemLink(crafts.get(s.item)) : h('strong', {}, s.makes),
     s.keep && h('em', { class: 'tag' }, 'À garder'), s.pattern && h('em', { class: 'tag use' }, 'Patron à trouver')),
-    h('small', {}, `Pour un : ${s.mats.map(([name, n]) => `${n} ${name.toLowerCase()}`).join(', ')}`)));
+    h('small', {}, `Pour un : ${s.mats.map(([name, n]) => `${n} ${name.toLowerCase()}`).join(', ')}`),
+    Object.entries(s.gift || {}).filter(([job]) => gifts.has(job)).map(([, text]) => h('small', { class: 'gift' }, text))));
 
-function leatherPath(char, skill, crafts) {
+function pathSection(char, skill, path, crafts, index) {
+  const gifts = new Set(teammates(char).flatMap((c) => c.professions.map((p) => p.profession)));
   const cap = skillCap(char.level);
   const from = skill ?? 1;
-  const list = (steps) => h('ol', { class: 'craft-steps' }, steps.map((s) => stepRow(s, crafts)));
-  const left = stepsLeft(LEATHER_STEPS, from, cap);
-  const done = LEATHER_STEPS.filter((s) => s.to <= from);
-  const later = stepsLeft(LEATHER_STEPS, Math.max(from, cap), MAX_SKILL);
+  const list = (steps) => h('ol', { class: 'craft-steps' }, steps.map((s) => stepRow(s, crafts, gifts)));
+  const left = stepsLeft(path.steps, from, cap);
+  const done = path.steps.filter((s) => s.to <= from);
+  const later = stepsLeft(path.steps, Math.max(from, cap), MAX_SKILL);
   const nextRank = RANKS.find((r) => r.max > cap);
   return h('section', {},
     h('h2', {}, left.length ? `De ${from} à ${cap}` : `Compétence au plafond de ton niveau (${cap})`),
@@ -108,8 +130,7 @@ function leatherPath(char, skill, crafts) {
         h('div', { class: 'panel-body' },
           h('ul', { class: 'mats' }, materialsFor(left).map(([name, n]) =>
             h('li', {}, h('b', {}, `${n.toLocaleString('fr-FR')} ×`), ` ${name}`))),
-          hasProfession(char, 'Skinning') && h('p', { class: 'muted' }, 'Tu dépeces : le cuir ne te coûte que du ' +
-            'temps. Il reste le fil, la soie et les teintures, chez le fournisseur du métier.'))),
+          h('p', { class: 'muted' }, supplyNotes(char, path, index).join(' ')))),
       list(left),
     ],
     later.length > 0 && h('details', { class: 'panel' },
@@ -117,24 +138,20 @@ function leatherPath(char, skill, crafts) {
       h('div', { class: 'panel-body' }, list(later))),
     done.length > 0 && h('details', { class: 'panel' }, h('summary', {}, 'Étapes derrière toi'),
       h('div', { class: 'panel-body' }, list(done))),
-    h('p', { class: 'muted' }, 'Parcours d\'un guide de joueurs, dont les matériaux sont vérifiés sur les recettes du ' +
-      'client. Les nombres sont des moyennes : une recette passée au jaune ne monte pas à chaque fois.'));
+    h('p', { class: 'muted' }, 'Parcours d\'un guide de joueurs. Les nombres sont des moyennes : une recette passée au ' +
+      'jaune ne monte pas à chaque fois.'));
 }
 
-const leatherNotes = (char, skill) => h('section', {},
+const notesSection = (char, skill, path) => h('section', {},
   h('h2', {}, 'À savoir'),
-  h('ul', {},
-    h('li', {}, h('strong', {}, 'Chevalet de tannage (Tanning Rack). '), 'Compétence 125. Posé près d\'un feu de ' +
-      'camp, il donne la même XP reposée qu\'une tente et ouvre des recettes. Le plan tombe sur Tranchegriffe le ' +
-      'Boucher, au Donjon d\'Ombrecroc, environ une fois sur 13.'),
-    char.side === 'h' && h('li', {}, h('strong', {}, 'Sac à composants en cuir. '), 'Le patron vient de la quête ' +
-      'Beasts of Thunder Ridge, côté Horde.')),
-  h('details', { class: 'panel', open: (skill ?? 0) >= 200 },
-    h('summary', {}, 'À 225 et au niveau 40 : la spécialisation'),
+  h('ul', {}, path.notes.filter(([, , side]) => !side || side === char.side).map(([name, text]) =>
+    h('li', {}, h('strong', {}, `${name}. `), text))),
+  path.specs && h('details', { class: 'panel', open: (skill ?? 0) >= RANKS.at(-1).skill },
+    h('summary', {}, `À ${path.specAt} et au niveau 40 : la spécialisation`),
     h('div', { class: 'panel-body' },
-      h('p', {}, 'Une seule au choix, et chaque quête ferme les deux autres.'),
-      h('dl', { class: 'facts' }, LEATHER_SPECS.map((s) => [
-        h('dt', {}, s.name), h('dd', {}, s.text, char.side === 'h' && h('small', {}, ` Chez ${s.h}.`))])))));
+      h('p', {}, path.specIntro),
+      h('dl', { class: 'facts' }, path.specs.map((x) => [
+        h('dt', {}, x.name), h('dd', {}, x.text, char.side === 'h' && h('small', {}, ` Chez ${x.h}.`))])))));
 
 /** Les pièces utiles : `mine` pour lui, `others` pour les autres persos de son camp. */
 async function piecesSection(char, job, index) {
@@ -146,7 +163,7 @@ async function piecesSection(char, job, index) {
   const later = Math.min(MAX_LEVEL, char.level + PREVIEW_LEVELS);
   const soon = await picksFor(char, index, profession, Math.max(skill, Math.min(skillCap(later), skill + 50)), later);
   const coming = soon.picks
-    .filter((p) => p.rank <= WORTH && (p.usableAt > char.level || p.source.skill > skill)).slice(0, 5);
+    .filter((p) => p.rank <= WORTH && (p.usableAt > char.level || p.skill > skill)).slice(0, 5);
   const others = await Promise.all(state.chars
     .filter((c) => c.id !== char.id && c.side === char.side)
     .map(async (c) => ({ char: c, ...await picksFor(c, index, profession, skill) })));
@@ -158,7 +175,8 @@ async function piecesSection(char, job, index) {
       h('p', { class: 'muted' },
         `Une pièce par emplacement, au niveau ${char.level} et avec ${skill} de compétence`,
         !job.skill && ' (le plafond de ton niveau, faute de connaître la tienne)',
-        '. « Le mieux » : aucun objet qu\'on peut aller chercher à ce niveau ne la dépasse, donjons compris.',
+        '. « Le mieux » : aucun objet qu\'on peut aller chercher à ce niveau ne la dépasse, donjons compris. Le maître ' +
+        'enseigne parfois une recette un peu plus tôt que la compétence indiquée.',
         char.ids.length > 0 && ' Seules celles qui dépassent ce que tu portes sont là.'),
       mine.picks.length
         ? h('div', { class: 'slot' }, h('ul', { class: 'upgrades' },
@@ -185,18 +203,19 @@ async function piecesSection(char, job, index) {
 export async function craftTab({ char, index, save }) {
   const crafts = new Map((await load('crafts')).map((c) => [c.id, c]));
   const jobs = await Promise.all(craftsOf(char).map(async (job) => {
-    const leather = job.profession === 'Leatherworking';
+    const path = CRAFT_PATHS[job.profession];
     const pieces = await piecesSection(char, job, index);
     return h('section', { class: 'craft' },
       h('h1', {}, PROFESSION_FR[job.profession]),
       rankSection(char, job, save),
-      leather
-        ? h('div', { class: 'craft-columns' }, leatherPath(char, job.skill, crafts), h('div', {}, pieces.mine))
+      path
+        ? h('div', { class: `craft-columns${pieces.mine ? '' : ' single'}` },
+          pathSection(char, job.skill, path, crafts, index), pieces.mine && h('div', {}, pieces.mine))
         : pieces.mine,
       pieces.others,
-      leather && leatherNotes(char, job.skill),
-      !leather && h('p', { class: 'muted' }, 'Le parcours détaillé, étape par étape, n\'est écrit que pour le ' +
-        'travail du cuir.'));
+      path
+        ? notesSection(char, job.skill, path)
+        : h('p', { class: 'muted' }, 'Le parcours détaillé, étape par étape, n\'est pas encore écrit pour ce métier.'));
   }));
   return jobs;
 }

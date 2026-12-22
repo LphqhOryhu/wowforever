@@ -83,8 +83,8 @@ L'accueil montre tes personnages ; un clic ouvre la fiche, avec une barre latér
   livres. Les cases cochées sont gardées par personnage ;
 - **Améliorations** : les objets à aller chercher, au niveau du personnage ou à un niveau visé. Contrairement aux pages
   de classe, la fiche écarte le butin aléatoire et les donjons pas encore ouverts à ce niveau ;
-- **Métiers**, si le personnage a un métier de fabrication : paliers, parcours (écrit pour le travail du cuir), pièces à
-  fabriquer pour lui et pour les autres persos du même camp ;
+- **Métiers**, si le personnage a un métier de fabrication : paliers, parcours de 1 à 300 (travail du cuir, couture,
+  forge et alchimie), pièces à fabriquer pour lui et pour les autres persos du même camp ;
 - **Talents** : le build à ce niveau et les prochains points.
 
 Tout reste dans le navigateur (`localStorage`), y compris sur la version GitHub Pages : chaque visiteur a sa propre liste.
@@ -92,9 +92,9 @@ Tout reste dans le navigateur (`localStorage`), y compris sur la version GitHub 
 contient classe, race, niveau, métiers, nom et équipement, pas les cases cochées.
 
 Où sont les données : `public/lib/leveling.js` (route de l'Alliance, écrite pour un mage gnome), `public/lib/horde.js`
-(route de la Horde), `public/lib/class-path.js` (sorts, quêtes et chaînes par classe : mage, druide, paladin, chaman et
-chasseur ; les autres classes n'ont que la route commune), `public/lib/crafting.js` (travail du cuir). `public/lib/route.js`
-assemble ce qui s'adresse à un personnage. L'ordre des talents se calcule à partir des builds publiés par palier
+(route de la Horde), `public/lib/class-path.js` (sorts, quêtes et chaînes par classe : mage, druide, paladin, chaman,
+chasseur et démoniste ; les autres classes n'ont que la route commune), `public/lib/craft-paths.js` (parcours des
+métiers). `public/lib/route.js` assemble ce qui s'adresse à un personnage. L'ordre des talents se calcule à partir des builds publiés par palier
 (`levelingPath`, dans `public/lib/talents.js`).
 
 ### Équipement depuis l'armurerie de Blizzard
@@ -111,7 +111,11 @@ sans addon. À préparer une fois :
 Le workflow Pages lit alors ces persos à chaque publication et toutes les heures (`npm run armory`), et range le
 résultat dans `public/data/armory.json`, jamais commité. Sur l'accueil, « Récupérer leur équipement » les relie à ta
 liste ; ensuite chaque visite prend ce qui est plus récent que ce que la fiche a déjà. Un import par `/fgg` plus récent
-est gardé, et la spécialisation choisie aussi.
+est gardé, et la spécialisation choisie aussi. Un objet inconnu du site, ou dont il n'a que la version de base (bonus
+aléatoire), est noté avec les caractéristiques données par Blizzard, enchantements non compris.
+
+Une pull request lance les mêmes étapes sans rien publier : le journal de « Équipement des persos » montre les objets lus,
+et ceux dont les statistiques n'ont pas été reconnues.
 
 - Un perso n'est dans l'API qu'à partir du niveau 10, tel qu'à sa dernière déconnexion, et seulement si « Community
   Sites and Apps » est autorisé dans la confidentialité du compte Battle.net.

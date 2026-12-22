@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { assign, parseExport } from '../public/lib/character.js';
 import { CLASS_PATHS } from '../public/lib/class-path.js';
-import {
-  CRAFT_TASKS, craftPicks, LEATHER_STEPS, materialsFor, rankAt, skillCap, stepsLeft,
-} from '../public/lib/crafting.js';
+import { CRAFT_PATHS } from '../public/lib/craft-paths.js';
+import { CRAFT_TASKS, craftPicks, materialsFor, rankAt, skillCap, stepsLeft } from '../public/lib/crafting.js';
 import { aimedSources, dropChance, rankSlot, reachableFor, SLOTS, sourcesFor } from '../public/lib/gear.js';
 import { HORDE_DUNGEONS, HORDE_EXTRAS, HORDE_LIBRARY, HORDE_SLEEPING_BAG } from '../public/lib/horde.js';
 import {
@@ -194,37 +193,79 @@ test('talents : montée point par point, légale, qui retombe sur le build publi
     ['Charge farouche', 'Lacérer', 'Chef de la meute']);
 });
 
-test('métiers : le parcours du travail du cuir s’enchaîne et suit les recettes du site', () => {
+test('métiers : chaque parcours va de 1 à 300 sans trou et suit les recettes du site', () => {
   const crafts = new Map(json('crafts').map((c) => [c.id, c]));
-  assert.equal(LEATHER_STEPS[0].from, 1);
-  assert.equal(LEATHER_STEPS.at(-1).to, 300);
-  LEATHER_STEPS.slice(1).forEach((s, i) => assert.equal(s.from, LEATHER_STEPS[i].to));
   const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '');
-  const classes = ['druid', 'hunter', 'shaman'].map(json);
-  let checked = 0;
-  for (const s of LEATHER_STEPS.filter((x) => x.item)) {
-    assert.equal(crafts.get(s.item)?.fr, s.makes);
-    for (const data of classes) {
-      const source = data.items[s.item]?.sources.find((x) => x.profession === 'Leatherworking');
-      if (!source) continue;
+  const classes = index.classes.map((c) => json(c.slug));
+  const checked = {};
+  for (const [profession, { steps, trainers, supply, notes, buy }] of Object.entries(CRAFT_PATHS)) {
+    assert.deepEqual([steps[0].from, steps.at(-1).to], [1, 300], profession);
+    steps.slice(1).forEach((s, i) => assert.equal(s.from, steps[i].to, profession));
+    assert.deepEqual(Object.keys(trainers.h), ['Apprenti', 'Compagnon', 'Expert', 'Artisan']);
+    assert.ok(trainers.a && supply && notes.length && buy, profession);
+    checked[profession] = 0;
+    for (const s of steps.filter((x) => x.item)) {
+      assert.equal(plain(crafts.get(s.item)?.fr ?? ''), plain(s.makes));
+      const data = classes.find((d) => d.items[s.item]?.sources.some((x) => x.profession === profession && x.mats));
+      if (!data) continue;
+      const source = data.items[s.item].sources.find((x) => x.profession === profession);
       const known = source.mats.map(([id, n]) => `${n} ${plain(data.reagents[id].fr)}`).sort();
       assert.deepEqual(s.mats.map(([name, n]) => `${n} ${plain(name)}`).sort(), known, s.makes);
-      checked++;
-      break;
+      checked[profession]++;
     }
   }
-  assert.ok(checked >= 12, `${checked} recettes comparées`);
+  assert.ok(checked.Leatherworking >= 12 && checked.Tailoring >= 12 && checked.Blacksmithing >= 11, JSON.stringify(checked));
+});
+
+test('métiers : matériaux à réunir, conformes aux listes des guides', () => {
+  const need = (profession, from = 1, to = 300) =>
+    Object.fromEntries(materialsFor(stepsLeft(CRAFT_PATHS[profession].steps, from, to)));
   // Ce qu'une étape produit sert aux suivantes : on ne l'achète pas.
+  const leather = need('Leatherworking');
+  assert.equal(leather['Cuir lourd'], 250);
+  assert.equal(leather['Peau moyenne traitée'], undefined);
+  assert.deepEqual(Object.values(need('Leatherworking', 110, 125)), [30, 15, 15, 15]);
+  const pick = (all, names) => names.map((n) => all[n]);
+  assert.deepEqual(pick(need('Tailoring'), ['Étoffe de lin', 'Étoffe de laine', 'Étoffe de soie', 'Étoffe de tisse-mage',
+    'Étoffe runique', 'Bobine de fil raffiné', 'Élixir de Sagesse']), [272, 294, 708, 205, 3355, 125, 23]);
+  assert.deepEqual(pick(need('Blacksmithing'), ['Barre de bronze', 'Barre de fer', 'Barre de mithril', 'Barre de thorium',
+    'Pierre solide', 'Cuir moyen', 'Cuir épais']), [285, 269, 1340, 1348, 692, 78, 164]);
+  assert.deepEqual(pick(need('Alchemy'), ['Étouffante', 'Pacifique', 'Mage royal', 'Églantine', 'Feuillargent',
+    'Terrestrine']), [93, 91, 84, 60, 54, 54]);
+  // Jusqu'à 225, on ne demande pas l'étoffe runique ni les pierres solides qui servent après.
+  assert.equal(need('Tailoring', 83, 225)['Étoffe runique'], 180);
+  assert.equal(need('Blacksmithing', 86, 225)['Pierre solide'], 168);
   // Une étape à cheval sur le plafond du niveau est coupée en deux, sans trou ni doublon.
-  const [before, after] = [stepsLeft(LEATHER_STEPS, 140, 150), stepsLeft(LEATHER_STEPS, 150, 300)];
+  const { steps } = CRAFT_PATHS.Leatherworking;
+  const [before, after] = [stepsLeft(steps, 140, 150), stepsLeft(steps, 150, 300)];
   assert.deepEqual([before[0].from, before.at(-1).to, after[0].from, after.at(-1).to], [140, 150, 150, 300]);
-  const all = new Map(materialsFor(stepsLeft(LEATHER_STEPS, 1, 300)));
-  assert.equal(all.get('Cuir lourd'), 250);
-  assert.equal(all.has('Peau moyenne traitée'), false);
-  assert.deepEqual(materialsFor(stepsLeft(LEATHER_STEPS, 110, 125)).map(([, n]) => n), [30, 15, 15, 15]);
   assert.deepEqual([9, 10, 20, 34, 35].map(skillCap), [75, 150, 225, 225, 300]);
   assert.deepEqual([1, 75, 76, 225, 300].map((skill) => rankAt(skill).name),
     ['Apprenti', 'Apprenti', 'Compagnon', 'Expert', 'Artisan']);
+});
+
+test('métiers : le rendez-vous chez le maître suit la compétence quand on la connaît', () => {
+  const at = (skill, level = 32) => tasksAt(routeFor({ ...druid, level, professions: [{ profession: 'Leatherworking', skill }] }),
+    level).filter((t) => t.rank).map((t) => t.id);
+  // Au plafond de Compagnon, il faut passer Expert, même bien après le niveau 24.
+  assert.deepEqual(at(150), ['m-expert']);
+  assert.deepEqual([at(100), at(151), at(225, 34), at(225, 35), at(null)], [[], [], [], ['m-artisan'], []]);
+  assert.deepEqual(at(null, 22), ['m-expert']);
+  const text = (skill) => tasksAt(routeFor({ ...druid, professions: [{ profession: 'Leatherworking', skill }] }), 32)
+    .find((t) => t.id === 'm-expert').text;
+  assert.match(text(150), /plafond \(150\).*Una/);
+  assert.match(text(130), /à 125 de compétence/);
+});
+
+test('démoniste : ses quêtes selon la race, ses donjons utiles et ses sorts', () => {
+  const orc = char({ cls: 'warlock', spec: 'Destruction', race: 'orc', level: 25, professions: jobs('Tailoring', 'Alchemy') });
+  const route = routeFor(orc);
+  const ids = tasksAt(route, 25).map((t) => t.id);
+  assert.ok(ids.includes('de-incube') && !ids.includes('de-succube-r'));
+  assert.ok(tasksAt(routeFor({ ...orc, race: 'undead' }), 25).some((t) => t.id === 'de-succube-r'));
+  assert.ok(chainsAt(route, 25).some((c) => c.id === 'soranruk'));
+  assert.deepEqual(route.needs.map((n) => n.dungeon), [48, 33]);
+  assert.ok(route.spells.length > 15 && route.trainer === 'maître démoniste');
 });
 
 test('métiers : pièces à fabriquer, à la portée du métier et du niveau', () => {
@@ -237,7 +278,7 @@ test('métiers : pièces à fabriquer, à la portée du métier et du niveau', (
   assert.equal(new Set(picks.map((p) => p.key)).size, picks.length);
   assert.ok(picks.some((p) => p.key === 'waist' && p.item.id === 252460 && p.rank === 1));
   for (const p of picks) {
-    assert.ok(p.usableAt <= 32 && p.source.skill <= 150 && p.source.profession === 'Leatherworking', p.item.name);
+    assert.ok(p.usableAt <= 32 && p.skill <= 150 && p.source.profession === 'Leatherworking', p.item.name);
   }
   const smith = craftPicks(data, { ...options, skill: 1, profession: 'Blacksmithing' });
   assert.ok(!smith.some((p) => p.key === 'waist'));
