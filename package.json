@@ -13,6 +13,7 @@
     "update": "npm run fetch && npm run build",
     "start": "node server.mjs",
     "test": "node --test",
-    "addon": "node scripts/build-addon.mjs"
+    "addon": "node scripts/build-addon.mjs",
+    "armory": "node scripts/fetch-armory.mjs"
   }
 }

@@ -1,5 +1,6 @@
 // « Mes persos » : les personnages du joueur. Ils restent dans son navigateur ; un lien les emmène ailleurs.
-// Un personnage : { id, name, cls, spec, race, side, level, professions, ids, slots, stats, at, done }.
+// Un personnage : { id, name, cls, spec, race, side, level, professions, ids, slots, stats, at, from, done }.
+// at et from : date et origine de l'équipement (« armory » pour l'armurerie de Blizzard, sinon l'import en jeu).
 import { GAME_SLOTS, PROFESSION_FR, STAT_LABELS } from './character.js';
 import { MAX_SKILL } from './guild-rules.js';
 import { clampLevel } from './leveling.js';
@@ -26,7 +27,8 @@ export const raceKey = (text) =>
 export const MAIN_PROFESSIONS = ['Leatherworking', 'Blacksmithing', 'Tailoring', 'Engineering', 'Enchanting', 'Alchemy',
   'Skinning', 'Herbalism', 'Mining'];
 
-const NAME = /^\p{L}[\p{L} '-]{1,23}$/u;
+// Un nom complet de Forever, prénom et nom de famille, tient dans 32 caractères.
+const NAME = /^\p{L}[\p{L} '’-]{1,31}$/u;
 const ID = /^[a-z0-9]{4,12}$/;
 const SLOT_KEYS = new Set(Object.values(GAME_SLOTS));
 const MAX_ITEMS = 17;
@@ -70,6 +72,7 @@ export function cleanChar(raw, classes) {
     slots: slots.length ? slots : null,
     stats: stats ? raw.stats : null,
     at: Number.isFinite(raw.at) ? raw.at : null,
+    from: raw.from === 'armory' ? 'armory' : null,
     done: (Array.isArray(raw.done) ? raw.done : []).filter((id) => typeof id === 'string').slice(0, 500),
   };
 }
@@ -90,6 +93,7 @@ export function withImport(char, got, at) {
     slots: got.placed ? [...got.placed].map(([id, p]) => [id, p.key]) : null,
     stats: got.stats,
     at,
+    from: null,
   };
 }
 
@@ -125,10 +129,10 @@ export function mergeChars(chars, incoming) {
       continue;
     }
     const old = list[at];
-    const { ids, slots, stats, at: date } = c.ids.length ? c : old;
+    const { ids, slots, stats, at: date, from } = c.ids.length ? c : old;
     const skillOf = (p) => p.skill ?? old.professions.find((x) => x.profession === p.profession)?.skill ?? null;
     list[at] = {
-      ...c, id: old.id, name: c.name || old.name, done: old.done, ids, slots, stats, at: date,
+      ...c, id: old.id, name: c.name || old.name, done: old.done, ids, slots, stats, at: date, from,
       professions: c.professions.length ? c.professions.map((p) => ({ ...p, skill: skillOf(p) })) : old.professions,
     };
   }

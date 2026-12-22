@@ -97,6 +97,32 @@ chasseur ; les autres classes n'ont que la route commune), `public/lib/crafting.
 assemble ce qui s'adresse à un personnage. L'ordre des talents se calcule à partir des builds publiés par palier
 (`levelingPath`, dans `public/lib/talents.js`).
 
+### Équipement depuis l'armurerie de Blizzard
+
+Le site peut relire tout seul l'équipement, le niveau et les métiers de tes persos sur l'API officielle de Blizzard,
+sans addon. À préparer une fois :
+
+1. Crée une clé gratuite sur <https://develop.battle.net/access/clients> (« Create Client »).
+2. Dans le dépôt GitHub, Settings › Secrets and variables › Actions, ajoute deux secrets : `BLIZZARD_CLIENT_ID` et
+   `BLIZZARD_CLIENT_SECRET`. Ils ne doivent jamais être écrits dans un fichier du dépôt.
+3. Mets les noms complets dans `persos.json` : `{ "region": "eu", "persos": ["Prénom Nom"] }` (région : `eu`, `us`,
+   `kr` ou `tw`).
+
+Le workflow Pages lit alors ces persos à chaque publication et toutes les heures (`npm run armory`), et range le
+résultat dans `public/data/armory.json`, jamais commité. Sur l'accueil, « Récupérer leur équipement » les relie à ta
+liste ; ensuite chaque visite prend ce qui est plus récent que ce que la fiche a déjà. Un import par `/fgg` plus récent
+est gardé, et la spécialisation choisie aussi.
+
+- Un perso n'est dans l'API qu'à partir du niveau 10, tel qu'à sa dernière déconnexion, et seulement si « Community
+  Sites and Apps » est autorisé dans la confidentialité du compte Battle.net.
+- Le dépôt et le site sont publics : ces noms et cet équipement le sont donc aussi, comme sur l'armurerie.
+- La partie Forever de l'API n'est pas encore documentée par Blizzard : elle peut changer. Une erreur s'affiche dans
+  l'onglet Actions et n'empêche pas la publication.
+- GitHub arrête les passages automatiques d'un dépôt public après 60 jours sans activité : relance le workflow à la
+  main pour les reprendre.
+
+Chez toi, `BLIZZARD_CLIENT_ID=… BLIZZARD_CLIENT_SECRET=… npm run armory` écrit le même fichier pour `npm start`.
+
 ## Armurerie
 
 La page « Armurerie » cherche un personnage (région, mode, nom) sur [armorywowforever.com](https://armorywowforever.com/)

@@ -2,12 +2,16 @@
 # Les données (public/data) sont générées hors de GitHub, par « npm run update », puis commitées : ForeverDB
 # refuse les serveurs de GitHub Actions (HTTP 403).
 # La guilde partagée et la recherche sur l'armurerie demandent le serveur (npm start) : absentes de cette version.
+# L'équipement des persos de persos.json est relu toutes les heures sur l'API de Blizzard, si le dépôt a les secrets
+# BLIZZARD_CLIENT_ID et BLIZZARD_CLIENT_SECRET (voir le README, section « Équipement depuis l'armurerie »).
 name: Pages
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
 
 permissions:
   contents: read
@@ -21,6 +25,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      # Le passage de l'heure ne publie que s'il a lu au moins un perso.
+      publish: ${{ github.event_name != 'schedule' || steps.armory.outputs.read > 0 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,9 +36,16 @@ jobs:
       - name: Zip de l'addon, à jour avec addon/ForeverGG
         run: npm run addon
       - name: Tests (Lua 5.1 pour la macro et l'addon)
+        if: github.event_name != 'schedule'
         run: |
           sudo apt-get update -q && sudo apt-get install -y lua5.1
           npm test
+      - name: Équipement des persos, lu sur l'armurerie de Blizzard
+        id: armory
+        run: npm run armory
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -39,6 +53,7 @@ jobs:
 
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

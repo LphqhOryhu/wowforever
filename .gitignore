@@ -4,4 +4,5 @@ data/i18n-missing.json
 data/guild.json
 data/guild.json.tmp
 data/guild-code.txt
+public/data/armory.json
 .claude/

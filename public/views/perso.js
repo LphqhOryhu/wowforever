@@ -1,6 +1,8 @@
 // Fiche d'un de mes persos : une barre latérale et cinq onglets (stuff et infos, roadmap, améliorations, métiers,
 // talents). La liste et le formulaire sont dans views/roster.js.
+import { armory } from '../armory.js';
 import { guild, loadGuild } from '../guild.js';
+import { unlinked, withArmory } from '../lib/armory.js';
 import { addWornItems, assign, gearReport, STAT_LABELS } from '../lib/character.js';
 import { aimedSources, reachableFor } from '../lib/gear.js';
 import { craftOf } from '../lib/guild-rules.js';
@@ -71,7 +73,10 @@ function gearTab(ctx) {
         h('dt', {}, 'Métiers'), h('dd', {}, professionLine(char, true) || 'Aucun pour l\'instant'),
         char.stats && [h('dt', {}, 'Statistiques en jeu'),
           h('dd', {}, STAT_LABELS.map((name, i) => `${name} ${fmt(char.stats[i])}`).join(' · '))],
-        char.at && [h('dt', {}, 'Équipement lu en jeu'), h('dd', {}, `Le ${when(char.at)}`)]),
+        char.at && (char.from === 'armory'
+          ? [h('dt', {}, 'Équipement lu sur l\'armurerie de Blizzard'),
+            h('dd', {}, `Tel qu'à ta déconnexion du ${when(char.at)}. Il se met à jour tout seul.`)]
+          : [h('dt', {}, 'Équipement lu en jeu'), h('dd', {}, `Le ${when(char.at)}`)])),
       h('p', {}, h('button', {
         class: 'build',
         onclick: () => {
@@ -80,9 +85,15 @@ function gearTab(ctx) {
         },
       }, 'Modifier la fiche')));
 
+  // Persos suivis sur l'armurerie, de la même classe, que personne ne suit encore dans ce navigateur.
+  const offers = unlinked(state.chars, armory.chars).filter((a) => a.cls === char.cls);
+  const link = offers.length > 0 && h('div', { class: 'notice' }, h('span', {}, 'Sur l\'armurerie, c\'est lui ?'),
+    offers.map((a) => h('button', { class: 'build primary', onclick: () => save(withArmory(char, a)) },
+      `${a.name}, niveau ${a.level}`)));
+
   if (!char.ids.length) {
     return [
-      h('h1', {}, 'Stuff et infos'), facts,
+      h('h1', {}, 'Stuff et infos'), facts, link,
       h('h2', {}, 'Son équipement'),
       h('p', {}, 'Importe-le depuis le jeu : il est noté sur 100, emplacement par emplacement, et « Améliorations » ' +
         'compare chaque objet à ce que tu portes.'),
@@ -93,7 +104,7 @@ function gearTab(ctx) {
     ];
   }
   return [
-    h('h1', {}, 'Stuff et infos'), facts,
+    h('h1', {}, 'Stuff et infos'), facts, link,
     ...planView({
       data, index, spec, ids: char.ids, placed: placedOf(char), level: char.level, content: contentAt(char.level),
       requester: requesterOf(char), redraw, page: 'gear', upgradesHref: tabHref('ameliorations'),
