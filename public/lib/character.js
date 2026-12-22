@@ -243,7 +243,7 @@ export function gearReport(data, specName, slots, options, opaque = {}) {
   const bestOh = ranked('oh')[0];
   const pairScore = (bestMh?.score || 0) + (bestOh?.score || 0);
   const weaponTargets = (best2h?.score || 0) >= pairScore
-    ? [{ key: '2h', best: best2h }]
+    ? [{ key: '2h', best: best2h }].filter((t) => t.best)
     : [{ key: 'mh', best: bestMh }, { key: 'oh', best: bestOh }].filter((t) => t.best);
   const wears2h = Boolean(slots['2h']?.length);
 

@@ -47,6 +47,28 @@ export const openTo = (thing, side) => !thing.side || thing.side === side;
 /** Les provenances ouvertes à la faction du joueur. */
 export const sourcesFor = (item, side) => (item.sources || []).filter((s) => openTo(s, side));
 
+/** Chance de tomber (en %) écrite à la fin d'une provenance, ou null. */
+export function dropChance(source) {
+  const m = /\(([\d,]+) %\)$/.exec(source.text);
+  return m && Number(m[1].replace(',', '.'));
+}
+
+// Provenances qu'on ne peut pas viser : monstres au hasard, butin mondial, conteneurs, divers, inconnue.
+const RANDOM = 'mwxou';
+/** Les provenances cochées qu'on peut viser. */
+export const aimedSources = (sources) => new Set([...(sources || DEFAULT_SOURCES)].filter((k) => !RANDOM.includes(k)));
+
+/**
+ * Dit si un personnage de ce niveau peut aller chercher un objet à cette provenance : pas de hasard, une instance déjà
+ * ouverte (au niveau 60 pour un raid) et au moins 1 % de chances de tomber. index : data/index.json. Sert d'option
+ * « reachable » à rankSlot.
+ */
+export function reachableFor(index, level) {
+  const opens = new Map([...index.dungeons.map((d) => [d.id, d.min]), ...index.raids.map((r) => [r.instance, 60])]);
+  return (source) => !RANDOM.includes(source.k) && (dropChance(source) ?? 100) >= 1
+    && (!source.inst || (opens.get(source.inst) ?? 0) <= level);
+}
+
 /** Poids utilisés : « montée de niveau » avant 60, « raid » au niveau 60 (réglage par défaut de ForeverDB). */
 export const weightsProfile = (level) => (level < 60 ? 'lvl' : 'raid');
 
@@ -87,11 +109,11 @@ const armourOnly = (item) => item.armor > 0 && !(item.dps > 0) && Object.keys(it
 /**
  * Objets d'un emplacement, du meilleur au moins bon.
  * data : le JSON d'une classe. options : { spec, level, side ('a'|'h'), content ('dungeon'|'raid'),
- * lookahead, sources (Set des provenances actives), seenOnly }. En raid, le niveau est 60 ; hors raid,
- * le butin de raid est écarté.
+ * lookahead, sources (Set des provenances actives), seenOnly, reachable (voir reachableFor) }. En raid, le niveau est
+ * 60 ; hors raid, le butin de raid est écarté.
  */
 export function rankSlot(data, slotKey, options) {
-  const { spec, side, content = 'dungeon', lookahead = 0, sources, seenOnly = false } = options;
+  const { spec, side, content = 'dungeon', lookahead = 0, sources, seenOnly = false, reachable } = options;
   const level = content === 'raid' ? 60 : options.level;
   const specData = data.specs.find((s) => s.name === spec);
   const slot = SLOTS.find((s) => s.key === slotKey);
@@ -127,7 +149,9 @@ export function rankSlot(data, slotKey, options) {
       const item = (side === 'h' && base.side === 'a' && data.items[base.twin]) || base;
       if (item.side && item.side !== side && !item.twin) continue;
       // Un objet qu'on n'obtient que dans le camp adverse ne sert à rien.
-      if (item.sources?.length && !sourcesFor(item, side).length) continue;
+      const open = sourcesFor(item, side);
+      if (item.sources?.length && !open.length) continue;
+      if (reachable && open.length && !open.some(reachable)) continue;
       if (seenOnly && !item.seen) continue;
       if (![...(item.sideGroups?.[side] ?? item.groups)].some((g) => allowed.has(g))) continue;
       const score = scoreItem(base, w, data.token);

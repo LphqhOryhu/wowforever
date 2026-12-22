@@ -8,6 +8,7 @@ import { raidListView, raidView } from './views/raids.js';
 import { levelingView } from './views/leveling.js';
 import { sourcesView } from './views/sources.js';
 import { persosView } from './views/persos.js';
+import { persoView } from './views/perso.js';
 import { guildView } from './views/guild.js';
 import { guild, loadGuild, myMember, serverless } from './guild.js';
 import { ticketsForMe } from './lib/guild-rules.js';
@@ -20,17 +21,18 @@ function serverOnlyView() {
   return [
     h('h1', {}, 'Disponible sur le site de la guilde'),
     h('p', {}, 'La guilde partagée et la recherche sur l\'armurerie demandent le serveur du site (npm start), ' +
-      'que cette version statique n\'a pas. Pour ton propre personnage, utilise l\'import en jeu dans l\'onglet ' +
-      '« Mon équipement » de ta classe.'),
+      'que cette version statique n\'a pas. Pour tes propres personnages, passe par ',
+    h('a', { href: '#/' }, 'Mes persos'), ' : l\'import en jeu y fonctionne sans serveur.'),
   ];
 }
 
-function resolve(page, sub, query) {
+function resolve(page, sub, tab, query) {
   if (Object.hasOwn(CLASS_INFO, page)) return classView(page, sub, query);
   if (page === 'dungeons') return sub ? dungeonView(sub) : dungeonListView();
   if (page === 'raids') return sub ? raidView(sub) : raidListView();
   if (serverless && (page === 'guilde' || page === 'persos')) return serverOnlyView();
   if (page === 'guilde') return guildView(sub);
+  if (page === 'perso') return persoView(sub, tab, query);
   if (page === 'persos') return persosView(sub);
   if (page === 'leveling') return levelingView();
   if (page === 'sources') return sourcesView();
@@ -53,12 +55,13 @@ function drawNav(index, page) {
     h('a', { href, style: color && `--class:${color}`, 'aria-current': current ? 'page' : undefined }, text);
   const todo = waiting();
   nav.replaceChildren(...[
+    link('#/', 'Mes persos', page === '' || page === 'perso'),
     !serverless && h('a', {
       href: '#/guilde', 'aria-current': page === 'guilde' ? 'page' : undefined,
       title: todo ? `${todo} demande${todo > 1 ? 's' : ''} de craft à traiter` : undefined,
     }, 'Guilde', todo > 0 && h('b', { class: 'badge-count' }, todo)),
-    !serverless && link('#/persos', 'Mes persos', page === 'persos'),
-    !serverless && h('span', { class: 'separator' }),
+    !serverless && link('#/persos', 'Armurerie', page === 'persos'),
+    h('span', { class: 'separator' }),
     link('#/dungeons', 'Donjons', page === 'dungeons'),
     link('#/raids', 'Raids', page === 'raids'),
     link('#/leveling', 'Leveling', page === 'leveling'),
@@ -88,23 +91,25 @@ const syncFaction = () =>
 addEventListener('factionsync', syncFaction);
 
 let navigation = 0;
-let lastPage = null;
+let lastPlace = null;
 async function route() {
   const ticket = ++navigation;
   hideTooltip();
   syncFaction();
   const [pathPart, queryPart] = location.hash.slice(2).split('?');
-  const [page = '', sub] = pathPart.split('/');
+  const [page = '', sub, tab] = pathPart.split('/');
   try {
     const index = await load('index');
     await loadGuild().catch(() => {});
-    const view = await resolve(page, sub, new URLSearchParams(queryPart));
+    const view = await resolve(page, sub, tab, new URLSearchParams(queryPart));
     if (ticket !== navigation) return;
     app.replaceChildren(...view.filter(Boolean));
     drawNav(index, page);
-    // Une nouvelle page s'affiche depuis le haut ; changer de spécialisation ou d'onglet garde la position.
-    if (lastPage !== null && lastPage !== page) scrollTo(0, 0);
-    lastPage = page;
+    // Une nouvelle page s'affiche depuis le haut ; changer de spécialisation ou d'onglet garde la position, sauf dans
+    // la fiche d'un perso, où chaque onglet est une page à lui.
+    const place = page === 'perso' ? pathPart : page;
+    if (lastPlace !== null && lastPlace !== place) scrollTo(0, 0);
+    lastPlace = place;
   } catch (e) {
     console.error(e);
     app.replaceChildren(h('p', { class: 'warn' }, e.message));

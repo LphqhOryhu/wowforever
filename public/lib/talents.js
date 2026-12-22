@@ -72,6 +72,44 @@ export function orderFromRanks(trees, ranks) {
   return order;
 }
 
+/**
+ * Montée point par point à partir des builds publiés par palier (20, 30, 40, 50, 60) : chaque palier part du
+ * précédent et prend d'abord les talents les plus profonds qu'il ouvre. Renvoie des tronçons [{ from, order }] :
+ * `order[n]` est le point du niveau 10 + n. Un nouveau tronçon commence au palier qui redistribue des talents.
+ */
+export function levelingPath(trees, layout, builds) {
+  const segments = [{ from: FIRST_TALENT_LEVEL, order: [] }];
+  let ranks = new Map();
+  /** Ajoute des points vers ce build, sans dépasser `limit` points. */
+  const climb = (goal, limit) => {
+    const { order } = segments.at(-1);
+    while (order.length < limit) {
+      const open = [...goal]
+        .filter(([key, n]) => (ranks.get(key) || 0) < n)
+        .map(([key]) => key.split(':').map(Number))
+        .filter(([tree, index]) => !blockedReason(trees, ranks, tree, index))
+        .sort(([ta, ia], [tb, ib]) => {
+          const [a, b] = [trees[ta].talents[ia], trees[tb].talents[ib]];
+          return b.row - a.row || a.max - b.max || ta - tb || ia - ib;
+        });
+      if (!open.length) return;
+      order.push(open[0]);
+      ranks.set(rankKey(...open[0]), (ranks.get(rankKey(...open[0])) || 0) + 1);
+    }
+  };
+  for (const build of [...builds].sort((a, b) => a.level - b.level)) {
+    const goal = decodeBuild(trees, layout, build.code);
+    if (!goal) continue;
+    if ([...ranks].some(([key, n]) => (goal.get(key) || 0) < n)) {
+      climb(goal, pointsAt(build.level - 1));
+      segments.push({ from: build.level, order: [] });
+      ranks = new Map();
+    }
+    climb(goal, pointsAt(build.level));
+  }
+  return segments;
+}
+
 // Code d'un build, au format de ForeverDB (site et addon) : « <clé>.<rangs> », un chiffre par talent,
 // les arbres séparés par « - », les zéros de fin omis. La clé désigne la disposition des arbres.
 

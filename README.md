@@ -2,6 +2,8 @@
 
 Site de fans en français consacré au **PvE** de **World of Warcraft: Forever** (donjons et raids) :
 
+- **Mes persos**, sur l'accueil : la liste de tes personnages, et pour chacun son équipement noté, sa route de
+  leveling, ses améliorations, la montée de ses métiers de fabrication et ses talents.
 - **Classes** (9 classes, 27 spécialisations) : équipement BiS en donjon (niveaux 10 à 60) ou en raid, « quels
   donjons farmer », builds de talents aux niveaux 20 à 60, calculateur partageable, rotations mono-cible et
   multi-cibles, consommables et enchantements.
@@ -9,6 +11,7 @@ Site de fans en français consacré au **PvE** de **World of Warcraft: Forever**
   relevées dans les journaux de combat.
 - **Raids** (Barrow Deeps, Hyjal Summit, Onyxia) : date d'ouverture, préparation, accès, boss et butin connu.
 - **Leveling** : une route du niveau 1 au niveau 60 (mage gnome, Alliance) qui dit où aller et quoi faire à ton niveau.
+  Les autres personnages ont la leur dans leur fiche.
 
 ## Démarrer
 
@@ -73,17 +76,40 @@ donjons, ses données l'emportent et la saisie est ignorée (le build le signale
 
 ## Mes persos
 
-La page « Mes persos » cherche un personnage (région, mode, nom) sur [armorywowforever.com](https://armorywowforever.com/)
+L'accueil montre tes personnages ; un clic ouvre la fiche, avec une barre latérale :
+
+- **Stuff et infos** : la fiche (race, spécialisation, niveau, métiers) et l'équipement importé du jeu, noté sur 100 ;
+- **Roadmap** : où aller, quoi faire, quel donjon lancer, sorts et quêtes de classe à ne pas rater, récolte, sacs et
+  livres. Les cases cochées sont gardées par personnage ;
+- **Améliorations** : les objets à aller chercher, au niveau du personnage ou à un niveau visé. Contrairement aux pages
+  de classe, la fiche écarte le butin aléatoire et les donjons pas encore ouverts à ce niveau ;
+- **Métiers**, si le personnage a un métier de fabrication : paliers, parcours (écrit pour le travail du cuir), pièces à
+  fabriquer pour lui et pour les autres persos du même camp ;
+- **Talents** : le build à ce niveau et les prochains points.
+
+Tout reste dans le navigateur (`localStorage`), y compris sur la version GitHub Pages : chaque visiteur a sa propre liste.
+« Copier le lien de mes persos » donne une adresse `#/perso/importer?p=…` qui les recrée ailleurs, après un clic. Elle
+contient classe, race, niveau, métiers, nom et équipement, pas les cases cochées.
+
+Où sont les données : `public/lib/leveling.js` (route de l'Alliance, écrite pour un mage gnome), `public/lib/horde.js`
+(route de la Horde), `public/lib/class-path.js` (sorts, quêtes et chaînes par classe : mage, druide, paladin, chaman et
+chasseur ; les autres classes n'ont que la route commune), `public/lib/crafting.js` (travail du cuir). `public/lib/route.js`
+assemble ce qui s'adresse à un personnage. L'ordre des talents se calcule à partir des builds publiés par palier
+(`levelingPath`, dans `public/lib/talents.js`).
+
+## Armurerie
+
+La page « Armurerie » cherche un personnage (région, mode, nom) sur [armorywowforever.com](https://armorywowforever.com/)
 et calcule ses prochaines améliorations. Le serveur local (`npm start`) lit la fiche publique, dont les données JSON
 sont intégrées à la page : une requête par seconde au plus, réponse gardée dix minutes, jamais l'API du site, que son
 `robots.txt` interdit. Le nom cherché est envoyé à ce site. Si sa page change de forme, la recherche échoue avec un
-message. Les personnages épinglés restent dans le navigateur.
+message. Les personnages épinglés restent dans le navigateur ; « Ajouter à mes persos » en fait une fiche de l'accueil.
 
 L'armurerie est protégée par Cloudflare, qui renvoie souvent sa page anti-robot (« Just a moment... ») aux
 recherches du serveur : la recherche échoue alors avec un message qui renvoie à l'import en jeu. Le site ne contourne
 pas cette protection.
 
-L'**import en jeu**, dans l'onglet « Mon équipement » d'une classe, est la voie sûre. Le plus simple est l'**addon
+L'**import en jeu**, dans la fiche d'un perso ou dans l'onglet « Mon équipement » d'une classe, est la voie sûre. Le plus simple est l'**addon
 ForeverGG** (`addon/ForeverGG`, téléchargeable sur le site : `npm run build` ou `npm run addon` le range dans
 `public/data/ForeverGG.zip`) : la commande `/fgg` ouvre une fenêtre avec le texte à copier, sans rien envoyer. Sans
 addon, quatre lignes à coller dans le chat donnent le même texte. Ce texte donne les objets portés avec leur emplacement (sans chemise ni tabard), les statistiques avec l'équipement, le
@@ -94,7 +120,7 @@ testés par Lua 5.1 avec une fausse API du jeu, et doivent donner le même texte
 (comme l'addon ForeverDB).
 
 L'équipement se lit sur deux pages : l'onglet « Mon équipement » d'une classe et l'onglet « Améliorations » à côté
-(dans « Mes persos », un sélecteur « Mon équipement / Améliorations »).
+(dans « Armurerie », un sélecteur « Mon équipement / Améliorations » ; dans la fiche d'un perso, deux onglets).
 
 - **Mon équipement** : un **bilan sur 100**, avec pour chaque emplacement la part du meilleur objet accessible au
   niveau choisi que tu portes (pour ta spécialisation, ta faction et les provenances cochées), puis une note globale
@@ -102,7 +128,7 @@ L'équipement se lit sur deux pages : l'onglet « Mon équipement » d'une class
 - **Améliorations** : les **meilleures améliorations** à ton niveau, un objet par emplacement (plus deux autres
   choix), du plus gros gain au plus petit ; puis l'équipement idéal **rangé par lieu** : donjons, artisanat avec le
   total des matériaux (tirés des recettes du client), quêtes et le reste.
-« Mes persos » permet de viser un niveau plus haut que celui du personnage. Les bijoux ne sont notés que si leurs
+« Armurerie » et la fiche d'un perso permettent de viser un niveau plus haut que celui du personnage. Les bijoux ne sont notés que si leurs
 statistiques suffisent à les classer, et la note reste une pondération de statistiques.
 
 Pour le **druide tank** (Combat farouche), le bilan suit l'**indice tank** décrit ci-dessous au lieu des poids de
@@ -147,7 +173,7 @@ sont dans `data/guild.json`, protégées par un code commun (affiché au lanceme
   faction, niveau, équipement et métiers d'artisanat, vérifiés par le serveur et marqués « importé en jeu » ; on
   actualise en refaisant l'import), ou par recherche sur l'armurerie quand elle répond ; niveaux de métier.
 
-Dans « Mes persos » et « Mon équipement », les améliorations fabricables proposent d'envoyer la demande à l'artisan
+Dans « Mes persos », « Armurerie » et « Mon équipement », les améliorations fabricables proposent d'envoyer la demande à l'artisan
 le plus adapté (recette connue d'abord, puis niveau de métier le plus haut).
 
 ## Leveling

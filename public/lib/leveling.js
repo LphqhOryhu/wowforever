@@ -1,8 +1,9 @@
-// Route de leveling : mage gnome de l'Alliance, herboriste et mineur, du niveau 1 au niveau 60.
+// Route de leveling de l'Alliance, du niveau 1 au niveau 60, écrite pour un mage gnome herboriste et mineur.
 // Zones, tâches, donjons conseillés et à-côtés sont relevés à la main sur des guides de joueurs (page « Sources »).
-// Les noms de donjons, d'objets et de talents, eux, viennent des données du site.
-import { rankSlot, SLOTS, sourcesFor } from './gear.js';
-import { FIRST_TALENT_LEVEL, MAX_LEVEL } from './talents.js';
+// Les noms de donjons, d'objets et de talents, eux, viennent des données du site. La route de la Horde est dans
+// lib/horde.js ; lib/route.js assemble celle d'un personnage donné.
+import { dropChance, rankSlot, SLOTS, sourcesFor } from './gear.js';
+import { MAX_LEVEL } from './talents.js';
 
 /**
  * Étapes de la route. `scene` : décor de la bannière (views/landscape.js). `todo` : [identifiant, texte] ; les
@@ -59,8 +60,8 @@ export const STEPS = [
       ['loch1', "Fais les quêtes de Thelsamar, puis la tour de garde du sud (23,2 / 73,7)."],
       ['thanes', "Dès 13 ou 14 : ramasse les quêtes de la salle des Thanes, puis lance le donjon."],
       ['lin', "Mets 10 étoffes de lin de côté pour ta robe de niveau 15."],
-      ['robe15', "Niveau 15 : commence la robe de classe chez ton maître mage. Elle passe par Hurlevent, puis revient " +
-        "à Loch Modan."],
+      ['robe15', "Niveau 15 : commence la robe de classe chez ton maître mage. Elle passe par Hurlevent, puis " +
+        "revient à Loch Modan."],
     ],
     warn: "Grawmug est une quête de groupe : garde-la pour le niveau 17." },
   { from: 16, to: 18, scene: 'wheat', zone: "Marche de l'Ouest", en: 'Westfall',
@@ -204,6 +205,34 @@ export const STEPS = [
     ] },
 ];
 
+/** Tâches de la route qui ne concernent que le mage : quêtes de classe, sorts et équipement en tissu. */
+export const MAGE_TASKS = new Set(['mage6', 'mage8', 'mage10', 'bink', 'lin', 'robe15', 'mage20', 'astral', 'doan',
+  'celeste1', 'totem', 'tirth', 'rituel', 'liche', 'orbe', 'celeste2', 'xylem', 'morphaz', 'eau', 'cochon']);
+
+/** Débuts des races qui ne partent pas de Dun Morogh, à la place des étapes 1 à 12. */
+export const OTHER_STARTS = {
+  human: { from: 1, to: 12, scene: 'meadow', zone: "Forêt d'Elwynn", en: 'Elwynn Forest',
+    base: "Base : Comté-de-l'Or, aux portes de Hurlevent.", via: "C'est ta zone de départ.",
+    todo: [
+      ['e-1', "Enchaîne les quêtes de ta zone de départ, puis celles de Comté-de-l'Or."],
+      ['e-2', "Passe à Hurlevent : point de vol, maîtres de métier et hôtel des ventes."],
+      ['e-3', "Vers le niveau 12, prends le tram pour Forgefer, puis la route du Loch Modan."],
+    ] },
+  nightelf: { from: 1, to: 12, scene: 'hyjal', zone: 'Teldrassil', en: 'Teldrassil',
+    base: "Base : Dolanaar, puis Darnassus.", via: "C'est ta zone de départ.",
+    todo: [
+      ['n-1', "Enchaîne les quêtes de ta zone de départ, puis celles de Dolanaar."],
+      ['n-2', "Passe à Darnassus : maîtres de métier et hôtel des ventes."],
+      ['n-3', "Vers le niveau 12, prends le bateau et rejoins le Loch Modan par Port de Menethil."],
+    ] },
+  skyborne: { from: 1, to: 12, scene: 'sky', zone: 'Île de Zéphras', en: 'Zephras Isle',
+    base: "Bases : les villages de l'île.", via: "C'est ta zone de départ.",
+    todo: [
+      ['za-1', "Passe d'un village à l'autre et finis leurs quêtes avant de partir."],
+      ['za-2', "Vers le niveau 12, rejoins l'Alliance, puis le Loch Modan."],
+    ] },
+};
+
 /**
  * Donjons de la route : `id` de carte du site, tranche conseillée pour un seul passage, nombre de quêtes et leur XP
  * totale, donneurs de quêtes. `optional` : passable pour l'XP.
@@ -219,7 +248,8 @@ export const DUNGEONS = [
     "Assaut souterrain : Shoni la Silencieuse, Hurlevent",
     "Destruction dans les Mortemines : Alba Fairmoon, Marche de l'Ouest",
     "Les masques rouges en soie : Éclaireur Riell, Marche de l'Ouest"] },
-  { id: 34, from: 24, to: 26, quests: 6, xp: 30450, entrance: "Entrée dans le quartier des mages, Hurlevent.", pickup: [
+  { id: 34, from: 24, to: 26, quests: 6, xp: 30450, entrance: "Entrée dans le quartier des mages, Hurlevent.",
+    pickup: [
     "Écraser la rébellion : Gardien Thelwater, Hurlevent",
     "La couleur du Sang : Nikova Raskol, Hurlevent",
     "Crime et Châtiments : Conseiller Millstipe, Bois de la Pénombre",
@@ -291,7 +321,7 @@ export const DUNGEONS = [
   { id: 229, from: 57, to: 60, quests: 16, xp: 123100, note: "Bas du pic",
     entrance: "Entrée au mont Rochenoire.", pickup: [
       "Aux Steppes ardentes : Kibler, Maxwell, Helendis Ruissecorne, Mayara Luisaile, John le Loqueteux, Brikolette " +
-        "Toutevapeur",
+      "Toutevapeur",
       "Les autres se prennent à l'intérieur"] },
   { id: 3001, from: 58, to: 60, entrance: "Entrée sur les hauteurs du cratère d'Un'Goro.", pickup: [
     "Donjon de fin de leveling, surtout pour l'équipement"] },
@@ -309,8 +339,8 @@ export const ITEMS = [
     how: "Quête de Bink, à Forgefer.", why: "À prendre parce que la quête est sur ta route." },
   { id: 11288, from: 13, to: 16, must: true, how: "Fabriquée par un enchanteur, ou à l'hôtel des ventes.",
     why: "Deepblaze, récompense d'Incursion dans le Vieux Forgefer (salle des Thanes), la vaut." },
-  { id: 7509, from: 15, to: 21, how: "Quête de classe : Jennea Cannon à Hurlevent, 6 gemmes chargées de la faille dans " +
-    "les caisses de la Ligue des mineurs à Loch Modan, 10 étoffes de lin, puis Wynne Larson à Hurlevent.",
+  { id: 7509, from: 15, to: 21, how: "Quête de classe : Jennea Cannon à Hurlevent, 6 gemmes chargées de la faille " +
+    "dans les caisses de la Ligue des mineurs à Loch Modan, 10 étoffes de lin, puis Wynne Larson à Hurlevent.",
     why: "Gratuite, mais une robe soyeuse de couturier fait mieux si tu peux te l'offrir." },
   { id: 11289, from: 26, to: 34, how: "Fabriquée par un enchanteur.",
     why: "Utile si tu n'as pas eu de baguette en donjon." },
@@ -318,8 +348,8 @@ export const ITEMS = [
     "Wynne Larson.", why: "Solide si tu n'as pas mieux." },
   { id: 281635, from: 30, to: 39, how: "Rends 20 livres de bibliothèque à Garion Wendell. La quête s'ouvre au niveau " +
     "20, l'anneau s'équipe au niveau 30.", why: "Un des deux meilleurs anneaux jusqu'à 40." },
-  { id: 7514, from: 35, to: 42, must: true, how: "Quête de classe de Tabetha, marécage d'Âprefange. Elle s'ouvre à 30, " +
-    "ses objectifs sont de niveau 38.", why: "La meilleure baguette de Givre jusqu'à Uldaman et Zul'Farrak." },
+  { id: 7514, from: 35, to: 42, must: true, how: "Quête de classe de Tabetha, marécage d'Âprefange. Elle s'ouvre à " +
+    "30, ses objectifs sont de niveau 38.", why: "La meilleure baguette de Givre jusqu'à Uldaman et Zul'Farrak." },
   { id: 9517, from: 40, to: 47, name: 'Bâton céleste', stats: "+8 Intelligence, jusqu'à +46 puissance des sorts",
     how: "Quête de classe de Tabetha, ouverte à 35 : orbe infernal à Désolace, source d'énergie à Uldaman, puis 12 " +
       "éruptions de mana.", why: "Sûr, sans tirage au sort. Le bâton d'Amnennar et celui de Doan font mieux." },
@@ -370,99 +400,114 @@ export const COMBAT = [
     "Métamorphose."],
   [20, "Éclair de givre, Nova de givre, puis Javelot de glace sur la cible gelée. Transfert pour reprendre de la " +
     "distance."],
-  [30, "Éclair de givre en boucle, Javelot de glace à chaque Doigts de givre. Nova de givre et Transfert pour garder la " +
-    "distance."],
+  [30, "Éclair de givre en boucle, Javelot de glace à chaque Doigts de givre. Nova de givre et Transfert pour garder " +
+    "la distance."],
 ];
 
-/** Récolte : plantes, minerais et composants rares, avec la compétence requise entre parenthèses. */
+/** Récolte : cuirs, plantes, minerais et composants rares, avec la compétence requise entre parenthèses. */
 export const GATHERING = [
-  { from: 1, to: 12, herbs: "Pacifique (1), Feuillargent (1), Terrestrine (15)", ores: "Cuivre (1)",
+  { from: 1, to: 12, hides: "Cuir abîmé et cuir léger", herbs: "Pacifique (1), Feuillargent (1), Terrestrine (15)",
+    ores: "Cuivre (1)",
     scarce: "Vise le lichen à volants, sur la Terrestrine : environ 10 pièces d'argent l'unité fin novembre 2026. La " +
       "pyrite du cuivre ne vaut guère plus que le prix marchand." },
-  { from: 13, to: 18, herbs: "Terrestrine (15), Mage royal (50), Églantine (70)", ores: "Cuivre (1), étain (65)",
+  { from: 13, to: 18, hides: "Cuir léger, puis cuir moyen vers 16",
+    herbs: "Terrestrine (15), Mage royal (50), Églantine (70)", ores: "Cuivre (1), étain (65)",
     scarce: "Lichen à volants sur ces trois plantes. Pyrite sur le cuivre et l'étain." },
-  { from: 19, to: 22, herbs: "Mage royal (50), Églantine (70), Étouffante (85, sous l'eau)",
+  { from: 19, to: 22, hides: "Cuir moyen", herbs: "Mage royal (50), Églantine (70), Étouffante (85, sous l'eau)",
     ores: "Étain (65), argent (75)",
     scarce: "Lichen à volants sur le Mage royal et l'Églantine. Pyrite sur l'étain et l'argent." },
-  { from: 23, to: 29, herbs: "Doulourante (100), Aciérite sauvage (115), Tombeline (120), Sang-royal (125)",
+  { from: 23, to: 29, hides: "Cuir moyen, puis cuir lourd vers 26",
+    herbs: "Doulourante (100), Aciérite sauvage (115), Tombeline (120), Sang-royal (125)",
     ores: "Étain (65), argent (75), fer (125)",
     scarce: "Lichen à volants sur la Doulourante et le Sang-royal. Pyrite sur les trois minerais." },
-  { from: 30, to: 36, herbs: "Sang-royal (125), Vietérule (150), Pâlerette (160)", ores: "Fer (125), or (155)",
+  { from: 30, to: 36, hides: "Cuir lourd", herbs: "Sang-royal (125), Vietérule (150), Pâlerette (160)",
+    ores: "Fer (125), or (155)",
     scarce: "Lichen à volants sur le Sang-royal, pyrite sur le fer, bauxite sur l'or." },
-  { from: 37, to: 43, herbs: "Dorépine (170), Moustache de Khadgar (185)", ores: "Or (155), mithril (175)",
+  { from: 37, to: 43, hides: "Cuir épais", herbs: "Dorépine (170), Moustache de Khadgar (185)",
+    ores: "Or (155), mithril (175)",
     scarce: "Chaperose côté plantes. Bauxite sur l'or et le mithril." },
-  { from: 44, to: 49, herbs: "Fleur de feu (205), Lotus pourpre (210), Soleillette (230)",
+  { from: 44, to: 49, hides: "Cuir épais, puis cuir robuste vers 47",
+    herbs: "Fleur de feu (205), Lotus pourpre (210), Soleillette (230)",
     ores: "Mithril (175), vrai-argent et sombrefer (230)", scarce: "Chaperose côté plantes. Bauxite sur le mithril." },
-  { from: 50, to: 54, herbs: "Gromsang (250), Sansam doré (260), Feuillerêve (270)",
+  { from: 50, to: 54, hides: "Cuir robuste", herbs: "Gromsang (250), Sansam doré (260), Feuillerêve (270)",
     ores: "Petit filon de thorium (245), riche filon (275)",
     scarce: "Stranglevigne côté plantes, pechblende côté minerai." },
-  { from: 55, to: 60, herbs: "Sauge-argent des montagnes (280), Fleur de peste (285), Calot de glace (290)",
+  { from: 55, to: 60, hides: "Cuir robuste", herbs: "Sauge-argent des montagnes (280), Fleur de peste (285), Calot " +
+    "de glace (290)",
     ores: "Riche filon de thorium (275), thorium lourd (300)",
     scarce: "Stranglevigne côté plantes, pechblende côté minerai." },
 ];
-export const GATHERING_TRAINERS = "Forgefer : Reyna Branchepierre (55,6 / 58,8) et Geofram Rochorteil (50,4 / 26,5). " +
-  "Thelsamar : Kali Touchesoins (36,5 / 48,4) et Brock Cherchepierre (37,1 / 47,3).";
+export const GATHERING_TRAINERS = {
+  a: "Forgefer : Reyna Branchepierre (55,6 / 58,8) et Geofram Rochorteil (50,4 / 26,5). Thelsamar : Kali Touchesoins " +
+    "(36,5 / 48,4) et Brock Cherchepierre (37,1 / 47,3).",
+  h: "Les Pitons-du-Tonnerre, Orgrimmar et Fossoyeuse ont tous les maîtres de récolte.",
+};
 
-/** À-côtés à cocher, visibles de `from` à `to`. `veil` : seulement pendant le Voile d'hiver. */
+/**
+ * À-côtés à cocher, visibles de `from` à `to`. `veil` : seulement pendant le Voile d'hiver. `side`, `cls`, `race` : à
+ * qui l'entrée s'adresse (tout le monde sinon). `gathering` : nombre de métiers de récolte qu'il faut avoir.
+ */
 export const EXTRAS = [
-  { id: 'v-cadeaux', from: 1, to: 60, veil: true, name: "Cadeaux du 25 décembre", text: "Sous le sapin de Forgefer, " +
-    "jusqu'au 2 janvier. Deux dès le niveau 1, un de plus au niveau 10, un compagnon au niveau 20." },
-  { id: 'v-biscuits', from: 6, to: 60, veil: true, name: "Biscuits du Voile d'hiver", text: "À Forgefer, si la quête " +
-    "Treats for Greatfather Winter t'est proposée : 5 biscuits en pain d'épice et 1 lait glacé. La recette coûte 25 " +
-    "pièces de cuivre chez Wulmort Jinglepocket." },
-  { id: 'x-parch', from: 6, to: 14, name: "Tes parchemins de mage", text: "Avec Compréhension de parchemin, garde ceux " +
-    "aux noms bizarres en majuscules. Une fois lus : familier qui donne de l'Intelligence, recharge de mana ou bonus " +
-    "d'arme." },
-  { id: 'x-cuisine', from: 6, to: 15, name: "Cuisine", text: "Gremlock Pilsnor, à Kharanos (47,7 / 52,3). C'est aussi " +
-    "ce qui permet d'allumer un feu de camp." },
-  { id: 'l-forge', from: 6, to: 15, name: "Livre de Forgefer", text: "Salle des Explorateurs, sur la grande table " +
-    "centrale (76,3 / 10,8)." },
-  { id: 'x-reactif', from: 6, to: 20, name: "Sac de composants", text: "Prioritaire avec tes deux métiers : un " +
-    "cinquième emplacement, réservé aux composants, garde tes herbes et ton minerai. La version en lin a 6 places, à " +
-    "acheter à l'hôtel des ventes." },
-  { id: 'h-5', from: 6, to: 44, name: "Héritage : Récolte généreuse", text: "Avec deux métiers de récolte, monte-la à " +
-    "5/5 : +100 % de composants rares, et la rangée suivante s'ouvre. Ton premier mage au niveau 25 rapporte un point." },
-  { id: 'b-blanchy', from: 9, to: 20, name: "Sac gratuit de 8 places", text: "Marche de l'Ouest : Verna Furlbrow " +
-    "(59,9 / 19,4) demande de l'avoine ramassée dans les champs." },
-  { id: 'l-thel', from: 10, to: 18, name: "Livre de Thelsamar", text: "Loch Modan, à l'étage de l'auberge " +
-    "(35,6 / 48,9)." },
-  { id: 'x-garion', from: 13, to: 20, name: "Rends ton premier livre", text: "Garion Wendell, tour des mages de " +
-    "Hurlevent (49,0 / 86,4). Tu débloques Étudier : un paquet de parchemins par heure." },
-  { id: 'x-ville', from: 13, to: 20, name: "Quêtes de ville à Hurlevent", text: "Trois nouvelles quêtes rapportent " +
-    "2 250 XP sans combat." },
-  { id: 'l-azora', from: 13, to: 20, name: "Livre de la tour d'Azora", text: "Forêt d'Elwynn, à mi-hauteur de la tour " +
-    "(65,4 / 70,1)." },
-  { id: 'b-vyrin', from: 15, to: 22, name: "Sac gratuit de 10 places", text: "Loch Modan : Vyrin Swiftwind " +
-    "(81,7 / 64,1) veut la tête d'Ol' Sooty (37,9 / 63,4), un élite. Vas-y à plusieurs." },
-  { id: 'l-mogrosh', from: 15, to: 22, name: "Livre de Mo'grosh", text: "Loch Modan, grotte des ogres, chemin de gauche " +
-    "(77,5 / 14,1). Deux ogres gardent le passage." },
-  { id: 'l-ruis', from: 16, to: 22, name: "Livre de Ruisselune", text: "Marche de l'Ouest, première maison à gauche " +
-    "(45,4 / 70,5)." },
-  { id: 'b-nuit', from: 18, to: 28, name: "Autre sac gratuit de 10 places", text: "Bois de la Pénombre : la chaîne The " +
-    "Night Watch, chez Commander Althea Ebonlocke (73,5 / 46,8)." },
-  { id: 'b-sida', from: 24, to: 31, name: "Encore un sac de 10 places", text: "Les Paluns : Sida (11,8 / 58,0) a perdu " +
-    "le sien. Tue les limons d'Ironbeard's Tomb (44,6 / 25,5) jusqu'à le trouver." },
-  { id: 'h-suite', from: 25, to: 59, name: "Héritage : les points suivants", text: "Passe à Thrill of Adventure : chaque " +
-    "coup fatal en extérieur rend de la vie et du mana. L'herboristerie et le minage ne rapportent aucun point." },
-  { id: 'l-whel', from: 26, to: 31, name: "Livre de Whelgar", text: "Les Paluns, dans l'urne au plus bas du site de " +
-    "fouilles (33,6 / 47,9)." },
-  { id: 'x-dix', from: 26, to: 39, name: "10 livres rendus", text: "Garion Wendell te laisse choisir un collier. À 20 " +
-    "livres, c'est l'anneau." },
-  { id: 'l-crypte', from: 28, to: 34, name: "Livre de la crypte", text: "Bois de la Pénombre, au fond de la crypte de " +
-    "Raven Hill (16,7 / 28,5). Elle est pleine de monstres de haut niveau." },
-  { id: 'l-stv', from: 33, to: 39, name: "Livre de Strangleronce", text: "Plateforme en bois à droite de la mine de " +
-    "Crystalvein (41,5 / 50,8)." },
-  { id: 'b-cortello', from: 35, to: 49, name: "Sac gratuit de 14 places", text: "Cortello's Riddle, une énigme qui part " +
-    "de Strangleronce : marais des Chagrins (22,9 / 48,2), Âprefange (31,1 / 66,1), puis trésor sous l'eau aux " +
+  { id: 'v-cadeaux', side: 'a', from: 1, to: 60, veil: true, name: "Cadeaux du 25 décembre", text: "Sous le sapin de " +
+    "Forgefer, jusqu'au 2 janvier. Deux dès le niveau 1, un de plus au niveau 10, un compagnon au niveau 20." },
+  { id: 'v-biscuits', side: 'a', from: 6, to: 60, veil: true, name: "Biscuits du Voile d'hiver", text: "À Forgefer, " +
+    "si la quête Treats for Greatfather Winter t'est proposée : 5 biscuits en pain d'épice et 1 lait glacé. La " +
+    "recette coûte 25 pièces de cuivre chez Wulmort Jinglepocket." },
+  { id: 'x-parch', side: 'a', cls: ['mage'], from: 6, to: 14, name: "Tes parchemins de mage", text: "Avec " +
+    "Compréhension de parchemin, garde ceux aux noms bizarres en majuscules. Une fois lus : familier qui donne de " +
+    "l'Intelligence, recharge de mana ou bonus d'arme." },
+  { id: 'x-cuisine', side: 'a', from: 6, to: 15, name: 'Cuisine',
+    text: "Gremlock Pilsnor, à Kharanos (47,7 / 52,3). C'est aussi ce qui permet d'allumer un feu de camp." },
+  { id: 'l-forge', side: 'a', from: 6, to: 15, name: "Livre de Forgefer",
+    text: "Salle des Explorateurs, sur la grande table centrale (76,3 / 10,8)." },
+  { id: 'x-reactif', gathering: 1, from: 6, to: 20, name: "Sac de composants", text: "Un cinquième emplacement, " +
+    "réservé aux composants : tes récoltes ne prennent plus de place. La version en lin a 6 places, à acheter à " +
+    "l'hôtel des ventes." },
+  { id: 'h-5', gathering: 1, from: 6, to: 44, name: "Héritage : Récolte généreuse", text: "Monte-la à 5/5 : +100 % " +
+    "de composants rares, et la rangée suivante s'ouvre. Ton premier perso de chaque classe rapporte un point au " +
+    "niveau 25." },
+  { id: 'b-blanchy', side: 'a', from: 9, to: 20, name: "Sac gratuit de 8 places",
+    text: "Marche de l'Ouest : Verna Furlbrow (59,9 / 19,4) demande de l'avoine ramassée dans les champs." },
+  { id: 'l-thel', side: 'a', from: 10, to: 18, name: "Livre de Thelsamar",
+    text: "Loch Modan, à l'étage de l'auberge (35,6 / 48,9)." },
+  { id: 'x-garion', side: 'a', cls: ['mage'], from: 13, to: 20, name: "Rends ton premier livre", text: "Garion " +
+    "Wendell, tour des mages de Hurlevent (49,0 / 86,4). Tu débloques Étudier : un paquet de parchemins par heure." },
+  { id: 'x-ville', side: 'a', from: 13, to: 20, name: "Quêtes de ville à Hurlevent",
+    text: "Trois nouvelles quêtes rapportent 2 250 XP sans combat." },
+  { id: 'l-azora', side: 'a', from: 13, to: 20, name: "Livre de la tour d'Azora",
+    text: "Forêt d'Elwynn, à mi-hauteur de la tour (65,4 / 70,1)." },
+  { id: 'b-vyrin', side: 'a', from: 15, to: 22, name: "Sac gratuit de 10 places", text: "Loch Modan : Vyrin " +
+    "Swiftwind (81,7 / 64,1) veut la tête d'Ol' Sooty (37,9 / 63,4), un élite. Vas-y à plusieurs." },
+  { id: 'l-mogrosh', side: 'a', from: 15, to: 22, name: "Livre de Mo'grosh",
+    text: "Loch Modan, grotte des ogres, chemin de gauche (77,5 / 14,1). Deux ogres gardent le passage." },
+  { id: 'l-ruis', side: 'a', from: 16, to: 22, name: "Livre de Ruisselune",
+    text: "Marche de l'Ouest, première maison à gauche (45,4 / 70,5)." },
+  { id: 'b-nuit', side: 'a', from: 18, to: 28, name: "Autre sac gratuit de 10 places",
+    text: "Bois de la Pénombre : la chaîne The Night Watch, chez Commander Althea Ebonlocke (73,5 / 46,8)." },
+  { id: 'b-sida', side: 'a', from: 24, to: 31, name: "Encore un sac de 10 places", text: "Les Paluns : Sida (11,8 / " +
+    "58,0) a perdu le sien. Tue les limons d'Ironbeard's Tomb (44,6 / 25,5) jusqu'à le trouver." },
+  { id: 'h-suite', from: 25, to: 59, name: "Héritage : les points suivants", text: "Passe à Thrill of Adventure : " +
+    "chaque coup fatal en extérieur rend de la vie et du mana. L'herboristerie et le minage ne rapportent aucun " +
+    "point." },
+  { id: 'l-whel', side: 'a', from: 26, to: 31, name: "Livre de Whelgar",
+    text: "Les Paluns, dans l'urne au plus bas du site de fouilles (33,6 / 47,9)." },
+  { id: 'x-dix', side: 'a', from: 26, to: 39, name: "10 livres rendus",
+    text: "Garion Wendell te laisse choisir un collier. À 20 livres, c'est l'anneau." },
+  { id: 'l-crypte', side: 'a', from: 28, to: 34, name: "Livre de la crypte", text: "Bois de la Pénombre, au fond de " +
+    "la crypte de Raven Hill (16,7 / 28,5). Elle est pleine de monstres de haut niveau." },
+  { id: 'l-stv', side: 'a', from: 33, to: 39, name: "Livre de Strangleronce",
+    text: "Plateforme en bois à droite de la mine de Crystalvein (41,5 / 50,8)." },
+  { id: 'b-cortello', from: 35, to: 49, name: "Sac gratuit de 14 places", text: "Cortello's Riddle, une énigme qui " +
+    "part de Strangleronce : marais des Chagrins (22,9 / 48,2), Âprefange (31,1 / 66,1), puis trésor sous l'eau aux " +
     "Hinterlands (80,8 / 46,8)." },
-  { id: 'l-arathi', from: 37, to: 41, name: "Livre d'Arathi", text: "Devant une tente près du village de Witherbark " +
-    "(73,0 / 65,0). Des trolls autour." },
-  { id: 'l-deso', from: 37, to: 41, name: "Livre de Désolace", text: "Forteresse de Thunder Axe, anneau intérieur " +
-    "(55,1 / 26,2). Salle pleine de lanceurs de sorts." },
-  { id: 'b-disques', from: 43, to: 50, name: "Autre sac de 14 places", text: "Uldaman : la suite des Disques de " +
-    "platine, à terminer à Forgefer." },
-  { id: 'h-45', from: 45, to: 50, name: "Héritage : point du niveau 45", text: "Un de plus pour ton premier mage. Le " +
-    "suivant arrive au niveau 60." },
+  { id: 'l-arathi', side: 'a', from: 37, to: 41, name: "Livre d'Arathi",
+    text: "Devant une tente près du village de Witherbark (73,0 / 65,0). Des trolls autour." },
+  { id: 'l-deso', side: 'a', from: 37, to: 41, name: "Livre de Désolace",
+    text: "Forteresse de Thunder Axe, anneau intérieur (55,1 / 26,2). Salle pleine de lanceurs de sorts." },
+  { id: 'b-disques', side: 'a', from: 43, to: 50, name: "Autre sac de 14 places",
+    text: "Uldaman : la suite des Disques de platine, à terminer à Forgefer." },
+  { id: 'h-45', from: 45, to: 50, name: "Héritage : point du niveau 45",
+    text: "Un de plus pour ton premier perso de cette classe. Le suivant arrive au niveau 60." },
 ];
 
 /** Sac de couchage douillet : ouvert au niveau 14, six étapes. */
@@ -485,55 +530,30 @@ export const REMINDERS = [
   { name: "Un donjon, un seul passage", text: "Fais-le une fois avec toutes ses quêtes. Les monstres n'y donnent " +
     "qu'environ 60 % de l'XP de Classic." },
   { name: "Les quêtes de donjon ne se partagent pas", text: "Prends-les toi-même avant d'entrer." },
-  { name: "Pas de gros niveau dans le groupe", text: "Un joueur plus de 12 niveaux au-dessus des monstres met tout le " +
-    "monde à 0 XP." },
-  { name: "Déconnecte-toi à l'auberge", text: "L'XP reposée double l'XP des monstres." },
-  { name: "Baguette : arrête-toi d'abord", text: "Il faut une demi-seconde immobile avant le premier tir." },
-  { name: "Mange un plat cuisiné", text: "La plupart des nouvelles recettes donnent +5 % d'XP sur les monstres pendant " +
-    "15 minutes." },
-  { name: "Assieds-toi aux feux de camp", text: "Une minute près d'un feu garni par des joueurs donne ses bonus pour une " +
-    "heure. Une tente remonte ton XP reposée jusqu'à 5 % d'un niveau. Ta Bougie d'encens, elle, ne se cumule pas avec " +
-    "ton Intelligence des arcanes." },
-  { name: "Herbes ou minerais, pas les deux", text: "Un seul pistage à la fois, et il se coupe quand tu meurs. L'addon " +
-    "Forever Dual Gathering alterne entre les deux." },
-  { name: "Buffs mondiaux à Forgefer", text: "Ils tombent dans toutes les capitales, même pour un petit niveau qui s'y " +
-    "trouve." },
-  { name: "Ne traîne pas dans les zones vides", text: "Le marais des Chagrins et le marécage d'Âprefange offrent peu de " +
-    "quêtes Alliance." },
+  { name: "Pas de gros niveau dans le groupe", text: "Un joueur plus de 12 niveaux au-dessus des monstres met tout " +
+    "le monde à 0 XP." },
+  { name: "Déconnecte-toi à l'auberge", text: "L'XP reposée double l'XP des monstres. Avec plusieurs persos, joue " +
+    "celui qui en a le plus." },
+  { cls: ['mage', 'priest', 'warlock'], name: "Baguette : arrête-toi d'abord",
+    text: "Il faut une demi-seconde immobile avant le premier tir." },
+  { name: "Mange un plat cuisiné", text: "La plupart des nouvelles recettes donnent +5 % d'XP sur les monstres " +
+    "pendant 15 minutes." },
+  { name: "Assieds-toi aux feux de camp", text: "Une minute près d'un feu garni par des joueurs donne ses bonus pour " +
+    "une heure. Une tente remonte ton XP reposée jusqu'à 5 % d'un niveau." },
+  { cls: ['mage'], name: "Bougie d'encens", text: "Elle ne se cumule pas avec ton Intelligence des arcanes." },
+  { professions: ['Herbalism', 'Mining'], name: "Herbes ou minerais, pas les deux", text: "Un seul pistage à la " +
+    "fois, et il se coupe quand tu meurs. L'addon Forever Dual Gathering alterne entre les deux." },
+  { name: "Buffs mondiaux en capitale", text: "Ils tombent dans toutes les capitales, même pour un petit niveau qui " +
+    "s'y trouve." },
+  { side: 'a', name: "Ne traîne pas dans les zones vides", text: "Le marais des Chagrins et le marécage d'Âprefange " +
+    "offrent peu de quêtes Alliance." },
 ];
 
 export const clampLevel = (level) => Math.min(MAX_LEVEL, Math.max(1, Math.round(Number(level)) || 1));
 
-const within = (level) => (x) => level >= x.from && level <= x.to;
-
 /** Le Voile d'hiver dure du 15 décembre au 2 janvier. */
 export const isWinterVeil = (date = new Date()) =>
   (date.getMonth() === 11 && date.getDate() >= 15) || (date.getMonth() === 0 && date.getDate() <= 2);
-
-export const stepAt = (level) => STEPS.find(within(level));
-export const nextStep = (level) => STEPS.find((s) => s.from > level);
-export const gatheringAt = (level) => GATHERING.find(within(level));
-
-/** Les donjons du moment (les facultatifs en dernier) et le prochain conseillé. */
-export function dungeonsAt(level) {
-  return {
-    now: DUNGEONS.filter(within(level)).sort((a, b) => Boolean(a.optional) - Boolean(b.optional)),
-    next: DUNGEONS.find((d) => d.from > level && !d.optional),
-  };
-}
-
-/** Les pièces à prévoir hors donjon (les incontournables d'abord) et la prochaine. */
-export function itemsAt(level) {
-  return {
-    now: ITEMS.filter(within(level)).sort((a, b) => Boolean(b.must) - Boolean(a.must) || b.from - a.from),
-    next: ITEMS.find((i) => i.from > level),
-  };
-}
-
-export function extrasAt(level, date = new Date()) {
-  const open = EXTRAS.filter((x) => !x.veil || isWinterVeil(date));
-  return { now: open.filter(within(level)), next: open.filter((x) => x.from > level).slice(0, 2) };
-}
 
 /** Dernier palier atteint et palier suivant d'une liste [niveau, texte]. */
 export const lastAt = (list, level) => list.findLast(([at]) => at <= level);
@@ -549,29 +569,18 @@ export function talentOrder(trees) {
   });
 }
 
-/** Le point de talent gagné à ce niveau : { tree, index, rank }, ou null avant le niveau 10. */
-export function talentAt(trees, level) {
-  if (level < FIRST_TALENT_LEVEL) return null;
-  const order = talentOrder(trees);
-  const spent = order.slice(0, level - FIRST_TALENT_LEVEL + 1);
-  const [tree, index] = spent.at(-1);
-  return { tree, index, rank: spent.filter(([t, i]) => t === tree && i === index).length };
-}
-
 // Provenances qu'on peut viser : ni butin mondial, ni rares, ni conteneurs.
 const TARGETABLE = ['d', 'Q', 'q', 'c', 'v', 'e'];
 
-/** Faux si l'objet ne tombe qu'à moins de 1 % : la chance n'est écrite que dans le texte de la provenance. */
-const obtainable = (item, side) => sourcesFor(item, side).some((s) => {
-  const chance = /\(([\d,]+) %\)$/.exec(s.text);
-  return TARGETABLE.includes(s.k) && (!chance || Number(chance[1].replace(',', '.')) >= 1);
-});
+/** Faux si l'objet ne vient que de provenances qu'on ne peut pas viser, ou d'un butin à moins de 1 %. */
+const obtainable = (item, { side, reachable = () => true }) => sourcesFor(item, side).some((s) =>
+  TARGETABLE.includes(s.k) && (dropChance(s) ?? 100) >= 1 && reachable(s));
 
 /** Le meilleur objet de chaque emplacement. Les armes n'en font qu'un : deux mains, ou main droite et main gauche. */
 function bestBySlot(data, options) {
   const best = new Map();
   for (const slot of SLOTS) {
-    const top = rankSlot(data, slot.key, options).find((r) => obtainable(r.item, options.side));
+    const top = rankSlot(data, slot.key, options).find((r) => obtainable(r.item, options));
     if (top) best.set(slot.key, { slot: slot.label, item: top.item, score: top.score });
   }
   const [two, main, off] = ['2h', 'mh', 'oh'].map((key) => best.get(key));
@@ -587,13 +596,16 @@ const MIN_GAIN = 3;
 
 /**
  * Les plus gros gains d'équipement du moment : les objets devenus les meilleurs de leur emplacement dans les
- * `span` derniers niveaux, du plus gros écart au plus petit. Le calcul est celui des pages d'équipement.
+ * `span` derniers niveaux, du plus gros écart au plus petit. Le calcul est celui des pages d'équipement. reachable :
+ * voir reachableFor, pour s'en tenir aux donjons déjà ouverts.
  */
-export function bigGains(data, { level, side, sources, seenOnly = false, spec = 'Frost', span = 5, count = 4 }) {
+export function bigGains(data, {
+  level, side, sources, seenOnly = false, reachable, spec = 'Frost', span = 5, count = 4,
+}) {
   // Au niveau 60, le classement passe aux poids de raid : on compare au niveau 59 pour garder la même échelle.
   const at = Math.min(level, MAX_LEVEL - 1);
   const allowed = new Set(TARGETABLE.filter((k) => !sources || sources.has(k)));
-  const options = { spec, side, content: 'dungeon', sources: allowed, seenOnly };
+  const options = { spec, side, content: 'dungeon', sources: allowed, seenOnly, reachable };
   const before = bestBySlot(data, { ...options, level: Math.max(1, at - span) });
   return [...bestBySlot(data, { ...options, level: at })]
     .map(([key, now]) => ({ key, ...now, gain: now.score - (before.get(key)?.score ?? 0) }))

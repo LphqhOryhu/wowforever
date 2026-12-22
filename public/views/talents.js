@@ -11,6 +11,54 @@ const PURPOSES = {
 };
 const ICONS = 'https://wowforevertalent.com/assets/icons/';
 
+/**
+ * Les trois arbres avec ces rangs. gained : talents à mettre en avant (clés « arbre:indice »). edit(arbre, indice, 1
+ * ou -1) : appelé au clic et au clic droit ; sans lui, les arbres ne se modifient pas.
+ */
+export function talentTrees(trees, ranks, { gained = new Set(), edit } = {}) {
+  const full = totalPoints(ranks) >= pointsAt(MAX_LEVEL);
+  const node = (talent, t, i) => {
+    const rank = ranks.get(rankKey(t, i)) || 0;
+    const reason = blockedReason(trees, ranks, t, i);
+    const classes = ['talent', rank && 'taken', rank === talent.max && 'full',
+      !rank && (reason || full) && 'locked', gained.has(rankKey(t, i)) && 'gained'];
+    const initials = label(talent).split(/\s+/).map((w) => w[0]).join('').slice(0, 3);
+    const button = h('button', {
+      class: classes.filter(Boolean).join(' '),
+      style: `grid-row:${talent.row + 1};grid-column:${talent.col + 1}`,
+      'aria-label': `${label(talent)}, rang ${rank} sur ${talent.max}`,
+      onclick: edit && (() => edit(t, i, 1)),
+      oncontextmenu: edit && ((e) => {
+        e.preventDefault();
+        edit(t, i, -1);
+      }),
+    }, h('span', { class: 'initials' }, initials),
+    talent.icon && h('img', {
+      src: `${ICONS}${talent.icon}.jpg`, alt: '', loading: 'lazy', onerror: (e) => e.target.remove(),
+    }),
+    h('b', {}, `${rank}/${talent.max}`));
+    // Description officielle en français ; à défaut, le texte anglais de la bêta, signalé comme tel.
+    const describe = (n) => talent.textFr?.[n] || talent.text?.[n];
+    const shown = Math.max(rank, 1) - 1;
+    return hover(button, () => [
+      h('strong', {}, label(talent)),
+      englishName(talent),
+      h('div', {}, `Rang ${rank}/${talent.max}`),
+      talent.text
+        ? h('div', {}, describe(shown))
+        : h('div', { class: 'muted' }, 'Description non disponible.'),
+      talent.text && !talent.textFr?.[shown] && h('div', { class: 'muted' },
+        'Pas encore en français : texte anglais de la bêta, qui peut différer du jeu actuel.'),
+      talent.text && rank > 0 && rank < talent.max && h('div', { class: 'muted' }, `Rang suivant : ${describe(rank)}`),
+      rank === 0 && reason && h('div', { class: 'warn' }, reason),
+    ]);
+  };
+  return h('div', { class: 'trees' }, trees.map((tree, t) =>
+    h('section', { class: 'tree' },
+      h('h3', {}, label(tree), h('span', {}, String(spentIn(ranks, t)))),
+      h('div', { class: 'tree-grid' }, tree.talents.map((talent, i) => node(talent, t, i))))));
+}
+
 export function talentView({ data, spec, slug, setLevel }) {
   const { trees, layout } = data;
   const level = effectiveLevel();
@@ -59,45 +107,6 @@ export function talentView({ data, spec, slug, setLevel }) {
       order.splice(order.findLastIndex(([t, i]) => t === tree && i === index), 1);
     }
     show({ code: encodeBuild(trees, layout, replay(trees, order).ranks) });
-  }
-
-  function node(tree, t, i, ranks, gained) {
-    const talent = tree.talents[i];
-    const rank = ranks.get(rankKey(t, i)) || 0;
-    const reason = blockedReason(trees, ranks, t, i);
-    const full = totalPoints(ranks) >= pointsAt(MAX_LEVEL);
-    const classes = ['talent', rank && 'taken', rank === talent.max && 'full',
-      !rank && (reason || full) && 'locked', gained.has(rankKey(t, i)) && 'gained'];
-    const initials = label(talent).split(/\s+/).map((w) => w[0]).join('').slice(0, 3);
-    const button = h('button', {
-      class: classes.filter(Boolean).join(' '),
-      style: `grid-row:${talent.row + 1};grid-column:${talent.col + 1}`,
-      'aria-label': `${label(talent)}, rang ${rank} sur ${talent.max}`,
-      onclick: () => edit(ranks, t, i, 1),
-      oncontextmenu: (e) => {
-        e.preventDefault();
-        edit(ranks, t, i, -1);
-      },
-    }, h('span', { class: 'initials' }, initials),
-    talent.icon && h('img', {
-      src: `${ICONS}${talent.icon}.jpg`, alt: '', loading: 'lazy', onerror: (e) => e.target.remove(),
-    }),
-    h('b', {}, `${rank}/${talent.max}`));
-    // Description officielle en français ; à défaut, le texte anglais de la bêta, signalé comme tel.
-    const describe = (n) => talent.textFr?.[n] || talent.text?.[n];
-    const shown = Math.max(rank, 1) - 1;
-    return hover(button, () => [
-      h('strong', {}, label(talent)),
-      englishName(talent),
-      h('div', {}, `Rang ${rank}/${talent.max}`),
-      talent.text
-        ? h('div', {}, describe(shown))
-        : h('div', { class: 'muted' }, 'Description non disponible.'),
-      talent.text && !talent.textFr?.[shown] && h('div', { class: 'muted' },
-        'Pas encore en français : texte anglais de la bêta, qui peut différer du jeu actuel.'),
-      talent.text && rank > 0 && rank < talent.max && h('div', { class: 'muted' }, `Rang suivant : ${describe(rank)}`),
-      rank === 0 && reason && h('div', { class: 'warn' }, reason),
-    ]);
   }
 
   /** Différences avec le palier précédent du même type de build. */
@@ -182,10 +191,7 @@ export function talentView({ data, spec, slug, setLevel }) {
               `${trees.map((_, t) => spentIn(ranks, t)).join(' / ')} — ${points} point${points > 1 ? 's' : ''}`,
               points > 0 && ` (niveau ${FIRST_TALENT_LEVEL + points - 1})`),
             h('div', { class: 'build-detail' }, detail),
-            h('div', { class: 'trees' }, trees.map((tree, t) =>
-              h('section', { class: 'tree' },
-                h('h3', {}, label(tree), h('span', {}, String(spentIn(ranks, t)))),
-                h('div', { class: 'tree-grid' }, tree.talents.map((_, i) => node(tree, t, i, ranks, gained)))))),
+            talentTrees(trees, ranks, { gained, edit: (tree, index, delta) => edit(ranks, tree, index, delta) }),
             pointOrder(build),
             h('p', { class: 'muted' },
               'Clic pour ajouter un point, clic droit pour le retirer ; l\'adresse de la page permet de partager. ',

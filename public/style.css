@@ -10,6 +10,7 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; pad
 .logo { font-size: 22px; font-weight: 800; text-decoration: none; }
 .logo span { color: var(--accent); }
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+#site-nav { flex: 1 1 480px; }
 nav a { padding: 4px 10px; border-radius: 6px; text-decoration: none; color: var(--class, var(--text)); }
 nav a:hover, nav a[aria-current] { background: var(--panel-2); }
 .separator { width: 1px; height: 20px; margin: 0 8px; background: var(--line); }
@@ -205,7 +206,7 @@ code { background: var(--panel-2); padding: 2px 6px; border-radius: 4px; word-br
 .tile.good .bar { color: var(--good); } .tile.mid .bar { color: var(--accent); } .tile.low .bar { color: var(--warn); }
 .tile small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile .next { color: var(--text); }
-ul.mats { columns: 2; }
+ul.mats { columns: 2; margin: 0; padding: 0; }
 ul.mats li { display: block; border: 0; padding: 2px 0; }
 @media (max-width: 700px) { .report { flex-direction: column; align-items: flex-start; } ul.mats { columns: 1; } }
 
@@ -286,4 +287,92 @@ article.fit .tag { border-color: var(--accent); color: var(--accent); }
 @media (max-width: 620px) {
   .leveling-top { grid-template-columns: minmax(0, 1fr); }
   .leveling-controls { max-width: 260px; }
+}
+
+/* Mes persos : vignettes de l'accueil */
+button.primary { background: var(--accent); border-color: var(--accent); color: #17120a; font-weight: 700; }
+button.danger { border-color: var(--warn); color: var(--warn); }
+.char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin: 12px 0; }
+.char-card { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--class, var(--line)); border-radius: 10px; text-decoration: none; }
+a.char-card[href]:hover, a.char-card[href]:focus-visible { border-color: var(--class, var(--accent)); background: var(--panel-2); }
+.char-card > div:last-child { display: flex; flex-direction: column; padding: 12px 14px 14px; }
+.char-card strong { font-size: 19px; line-height: 1.25; color: var(--class); }
+.char-card span { margin-top: 10px; font-weight: 700; }
+.char-scene { flex: none; aspect-ratio: 500 / 240; background: linear-gradient(to top, var(--sky-bottom) 30%, var(--sky-top)); }
+.char-scene svg { display: block; width: 100%; height: 100%; }
+.char-scene text { font-family: system-ui, "Segoe UI", sans-serif; }
+.char-add { justify-content: center; gap: 6px; min-height: 150px; padding: 18px; border: 2px dashed var(--line); background: none; }
+.char-add strong { color: var(--accent); }
+.char-form { margin: 16px 0; }
+.char-form .controls { margin-bottom: 16px; }
+.char-form select, .char-form input { height: 38px; font: inherit; color: var(--text); }
+.char-form input[type="number"] { width: 110px; }
+
+/* Fiche d'un perso : barre latérale et contenu */
+.sheet { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; align-items: start; }
+.sheet-side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.sheet-head { overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--class); border-radius: 10px; }
+.sheet-head > div:last-child { display: flex; flex-direction: column; padding: 10px 14px 12px; }
+.sheet-head strong { font-size: 20px; line-height: 1.25; color: var(--class); }
+.sheet-level { display: grid; grid-template-columns: 1fr 40px 64px 40px; gap: 6px; align-items: center; }
+.sheet-level span { color: var(--muted); }
+.sheet-level button.build { min-height: 40px; padding: 0; font-size: 18px; font-weight: 700; }
+.sheet-level input[type="number"] { width: 100%; height: 40px; padding: 0; font-size: 20px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+.sheet-level input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.sheet-nav { position: relative; flex-direction: column; align-items: stretch; gap: 2px; }
+.sheet-nav a { padding: 10px 14px; color: var(--text); border-left: 3px solid transparent; border-radius: 0 8px 8px 0; }
+.sheet-nav a[aria-current] { border-left-color: var(--class); font-weight: 700; }
+.sheet-others { display: flex; flex-direction: column; padding-top: 12px; border-top: 1px solid var(--line); }
+.sheet-others a { display: flex; justify-content: space-between; padding: 6px 0; color: var(--class); text-decoration: none; }
+.sheet-others a:hover { text-decoration: underline; }
+.sheet-main > h1, .craft > h1 { font-size: 26px; }
+.sheet-main > h2:first-of-type { margin-top: 20px; }
+.sheet .leveling-hero { margin-top: 8px; }
+.sheet .leveling-place { max-width: 60ch; }
+.char-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.char-facts dl { flex: 1 1 320px; }
+.char-facts p { margin: 0; }
+.char-facts + .report { margin-top: 24px; }
+.sheet .slot > :is(ol, ul):first-child > li:first-child { border-top: 0; }
+/* Des lieux de hauteurs très inégales : en colonnes, car une grille laisserait des trous. */
+.sheet .by-place { display: block; columns: 2 340px; }
+.sheet .by-place > .slot { break-inside: avoid; margin-bottom: 16px; }
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 14px; background: var(--panel-2); border-radius: 8px; }
+.chain-card { margin: 0; }
+.chain-card > summary { list-style: none; padding: 0; }
+.chain-card > summary::-webkit-details-marker { display: none; }
+.chain-card > summary h2 { display: flex; align-items: center; gap: 8px; }
+.chain-card > summary h2::before { content: "+"; flex: none; width: 1ch; color: var(--accent); }
+.chain-card[open] > summary h2::before { content: "-"; }
+
+/* Métiers d'un perso */
+.craft-head { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.craft-head dl { flex: 1 1 320px; }
+.craft-skill { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; }
+.craft-skill input[type="number"] { width: 110px; padding: 6px; font-size: 34px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.rank-tag { min-width: 76px; color: var(--muted); font-size: 13px; }
+.rank-tag.best { color: var(--good); }
+.craft-steps { list-style: none; margin: 12px 0; padding: 0; }
+.craft-steps li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 8px 4px; border-top: 1px solid var(--line); }
+.craft-steps b { font-variant-numeric: tabular-nums; }
+.craft-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
+.craft .slot h3 { text-transform: none; letter-spacing: 0; font-size: 15px; }
+
+/* Talents d'un perso */
+.talent-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; margin: 10px 0 16px; }
+.talent-next div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.talent-next .now { border-color: var(--accent); }
+
+@media (max-width: 900px) {
+  .sheet { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .sheet-side { position: static; }
+  .sheet-head { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; }
+  .sheet-head .char-scene { height: 100%; aspect-ratio: auto; }
+  .sheet-nav { flex-direction: row; flex-wrap: nowrap; gap: 0; margin: 0 -16px; padding: 0 16px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+  .sheet-nav a { flex: none; padding: 10px 12px; border-left: 0; border-bottom: 3px solid transparent; border-radius: 0; }
+  .sheet-nav a[aria-current] { border-bottom-color: var(--class); background: none; }
+  .sheet-others { display: none; }
+}
+@media (max-width: 1100px) {
+  .craft-columns { grid-template-columns: minmax(0, 1fr); }
 }

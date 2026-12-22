@@ -7,8 +7,24 @@ const row = (name, href, text, links = []) =>
 
 const LEVELING_GUIDES = [
   ['ByteTavern (route Alliance)', 'https://bytetavern.com/wow-forever-alliance-leveling-route/'],
+  ['ByteTavern (route Horde)', 'https://bytetavern.com/wow-forever-leveling-guide/'],
+  ['ForeverDB (zones et quêtes)', 'https://foreverdb.net/guide/leveling'],
   ['ConquestCapped (donjons)', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-dungeon-leveling/'],
   ['ConquestCapped (quêtes de mage)', 'https://conquestcapped.com/guides/fr/wow-forever/mage-class-quests/'],
+  ['ConquestCapped (quêtes de classe)', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-class-quests/'],
+  ['ConquestCapped (armes de classe)', 'https://conquestcapped.com/guides/wow-forever/wow-forever-class-weapon-quests/'],
+  ['ConquestCapped (sorts du druide)', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-druid-abilities/'],
+  ['du paladin', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-paladin-abilities/'],
+  ['du chaman', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-shaman-abilities/'],
+  ['du chasseur', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-hunter-abilities/'],
+  ['Mamytwink (quêtes de druide)', 'https://www.mamytwink.com/guides/quetes-de-druide-wow-forever-guide-complet'],
+  ['Gfinity (Wolfsbane)', 'https://www.gfinityesports.com/article/world-of-warcraft-forever-how-to-get-wolfsbane-undead-paladin-weapon'],
+  ['Kingboost (Wolfsbane)', 'https://kingboost.net/blog/wow-forever/wow-forever-best-paladin-guide/'],
+  ['Talents Forever (totem d\'eau)', 'https://talentsforever.com/quests/call-of-water'],
+  ['Daily Respawn (totems)', 'https://dailyrespawn.com/article/how-to-get-all-four-totems-as-a-horde-shaman-in-wow-forever-earth-fire-water-air'],
+  ['wowtbc.gg (travail du cuir)', 'https://wowtbc.gg/warcraftforever/professions/leatherworking/'],
+  ['ConquestCapped (travail du cuir)', 'https://conquestcapped.com/guides/wow-forever/wow-forever-leatherworking/'],
+  ['Mobalytics (travail du cuir)', 'https://mobalytics.gg/wow-forever/guides/leatherworking-profession-guide'],
   ['ConquestCapped (livres)', 'https://conquestcapped.com/guides/wow-forever/wow-forever-library-books/'],
   ['ConquestCapped (herboristerie)', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-herbalism/'],
   ['ConquestCapped (minage)', 'https://conquestcapped.com/guides/fr/wow-forever/wow-forever-mining/'],
@@ -46,9 +62,9 @@ export async function sourcesView() {
         'noms et textes officiels en français, tirés des tables du client WoW Forever et, pour une partie des ' +
         'objets, de WoW Classic Era. Ils appartiennent à Blizzard Entertainment.'),
     ),
-    h('h2', {}, 'Page Leveling'),
-    h('p', {}, 'Zones, quêtes, XP, coordonnées et à-côtés relevés à la main, sans reprendre de texte, sur ces guides ' +
-      '(décembre 2026) : ',
+    h('h2', {}, 'Leveling et fiches des persos'),
+    h('p', {}, 'Zones, quêtes, XP, coordonnées, sorts, métiers et à-côtés relevés à la main, sans reprendre de texte, ' +
+      'sur ces guides (décembre 2026) : ',
       LEVELING_GUIDES.map(([name, url], n) => [n > 0 && ', ', h('a', { href: url }, name)]), '.'),
     h('p', { class: 'muted' },
       'Les noms, textes et icônes du jeu appartiennent à Blizzard Entertainment. Les données marquées « Classic » ' +
