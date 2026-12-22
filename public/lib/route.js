@@ -33,6 +33,17 @@ function allianceSteps({ race, cls }) {
   return steps.map((s) => ({ ...s, todo: s.todo.filter(([id]) => !MAGE_TASKS.has(id)) }));
 }
 
+/**
+ * Un rendez-vous de métier se règle sur la compétence du perso quand on la connaît : affiché dès qu'il peut y aller, et
+ * jusqu'à ce qu'elle dépasse le plafond d'avant. Sans elle, le niveau décide.
+ */
+const dueBySkill = (char) => (task) => {
+  const skill = task.rank && char.professions.find((p) => task.professions.includes(p.profession))?.skill;
+  if (!skill) return task;
+  return skill >= task.rank.skill && skill <= task.capped
+    && { ...task, from: task.rank.level, to: 60, text: skill === task.capped ? task.cappedText : task.text };
+};
+
 const sleepingBag = (side) => ({
   id: 'sac-de-couchage', from: SLEEPING_BAG_LEVEL, to: 60, soon: SLEEPING_BAG_LEVEL,
   title: 'Sac de couchage douillet',
@@ -57,7 +68,7 @@ export function routeFor(char) {
     spells: path.spells,
     combat: path.combat,
     items: path.items,
-    tasks: [...path.tasks, ...CRAFT_TASKS].filter(mine),
+    tasks: [...path.tasks, ...CRAFT_TASKS.filter(mine).map(dueBySkill(char)).filter(Boolean)].filter(mine),
     chains: [...path.chains.filter(mine), sleepingBag(char.side)],
     needs: path.needs.filter(mine),
     extras: [...(horde ? HORDE_EXTRAS : []), ...EXTRAS].filter(mine),

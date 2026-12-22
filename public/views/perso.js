@@ -1,6 +1,6 @@
 // Fiche d'un de mes persos : une barre latérale et cinq onglets (stuff et infos, roadmap, améliorations, métiers,
 // talents). La liste et le formulaire sont dans views/roster.js.
-import { armory } from '../armory.js';
+import { armory, loadWorn } from '../armory.js';
 import { guild, loadGuild } from '../guild.js';
 import { unlinked, withArmory } from '../lib/armory.js';
 import { addWornItems, assign, gearReport, STAT_LABELS } from '../lib/character.js';
@@ -297,7 +297,7 @@ async function sheetView(id, wanted) {
     return [h('h1', {}, 'Perso introuvable'), h('p', {}, 'Il n\'est pas dans ce navigateur. ', h('a', { href: '#/' },
       'Voir mes persos'))];
   }
-  const [data, index, worn] = await Promise.all([load(first.cls), load('index'), load('worn-items').catch(() => null),
+  const [data, index, worn] = await Promise.all([load(first.cls), load('index'), loadWorn(),
     loadGuild()]);
   addWornItems(data, worn, first.ids);
   // Un métier de récolte n'a pas d'onglet : sa part est dans la roadmap.

@@ -200,6 +200,80 @@ export const CLASS_PATHS = {
     ],
   },
 
+  warlock: {
+    trainer: 'maître démoniste',
+    spells: [
+      [1, "Trait de l'ombre, Immolation, Peau de démon, Invocation d'un diablotin"],
+      [4, "Corruption, Malédiction de faiblesse"],
+      [6, "Connexion"],
+      [8, "Peur, Plaie d'agonie"],
+      [10, "Siphon d'âme, Création de Pierre de soins, Invocation d'un marcheur du Vide (quête)"],
+      [12, "Captation de vie"],
+      [14, "Drain de vie, Malédiction de témérité"],
+      [16, "Respiration interminable"],
+      [18, "Douleur brûlante, Création de pierre d'âme"],
+      [20, "Pluie de feu, Armure démoniaque, Malédiction des éléments, Rituel d'invocation, succube ou incube (quête)"],
+      [22, "Oeil de Kilrogg"],
+      [24, "Drain de mana, Détection des démons"],
+      [26, "Malédiction des langages, Détection de l'invisibilité"],
+      [28, "Bannir, Création de Pierre de feu"],
+      [30, "Flammes infernales, Subjugation de démon, Invocation d'un chasseur corrompu (quête)"],
+      [32, "Gardien de l'ombre"],
+      [36, "Création de Pierre de sort"],
+      [40, "Hurlement de terreur, Invocation d'un palefroi corrompu (quête)"],
+      [42, "Voile mortel"],
+      [48, "Feu de l'âme"],
+      [50, "Inferno (quête)"],
+      [60, "Plaie funeste, Portail d'invocation"],
+    ],
+    tasks: [
+      { id: 'de-fragments', from: 10, to: 19, text: "Finis tes combats avec Siphon d'âme : garde toujours quelques " +
+        "fragments pour tes démons et ta pierre de soins." },
+      { id: 'de-vide', from: 10, to: 14, race: ['orc', 'troll'], text: "Marcheur du Vide : Gan'rul Bloodeye, dans la " +
+        "Faille de l'ombre, à Orgrimmar (48,2 / 45,6). C'est lui qui encaisse pour toi." },
+      { id: 'de-vide-r', from: 10, to: 14, race: ['undead'], text: "Marcheur du Vide : Carendin Halgar, au Temple des " +
+        "damnés, à Fossoyeuse (85,0 / 25,6). C'est lui qui encaisse pour toi." },
+      { id: 'de-incube', from: 20, to: 29, race: ['orc', 'troll'], text: "Succube ou incube, si tu ne l'as pas : " +
+        "l'incube est la suite la plus courte. Cazul, à Orgrimmar (47,2 / 46,6), puis l'Écharpe flétrie au lac " +
+        "Tombeciel, en Orneval (66,6 / 82,0). Tu gagnes aussi un sac de 14 emplacements pour tes fragments." },
+      { id: 'de-succube-r', from: 20, to: 29, race: ['undead'], text: "Succube ou incube, si tu ne l'as pas : Carendin " +
+        "Halgar, au Temple des damnés, à Fossoyeuse (85,0 / 25,6). Tu gagnes aussi un sac de 14 emplacements pour tes " +
+        "fragments." },
+      { id: 'de-rituel', from: 20, to: 29, text: "Rituel d'invocation chez ton maître démoniste : tu fais venir ton " +
+        "groupe devant le donjon." },
+      { id: 'de-palefroi', from: 40, to: 42, side: 'h', text: "Palefroi corrompu : ta monture vient d'une quête, sans " +
+        "payer la formation. Commence chez ton maître démoniste, puis Strahad Farsan, à Cabestan (62,6 / 35,4)." },
+      { id: 'de-temple', from: 50, to: 55, text: "Quête de classe du Temple englouti : Démonet, à Gangrebois (41,4 / " +
+        "45,0). Tu reçois un bâton, un bijou et une robe." },
+      { id: 'de-destrier', from: 60, to: 60, text: "Destrier de l'effroi : Mor'zul Bloodbringer, aux Steppes ardentes " +
+        "(12,6 / 31,6). Douze quêtes, et un groupe complet pour le rituel final, à Hache-tripes." },
+    ],
+    chains: [
+      { id: 'soranruk', from: 20, to: 32, title: "Orbe de Soran'ruk", intro: "Une main gauche ou un bâton de classe, " +
+        "pour deux donjons que tu fais de toute façon. La quête se partage entre démonistes.",
+      steps: [
+        ['de-o1', "Prends la quête chez Doan Karhan, au nord-est de Camp Taurajo, dans les Tarides (49,2 / 57,2)."],
+        ['de-o2', "Profondeurs de Brassenoire : 3 fragments de Soran'ruk sur les Acolytes du crépuscule."],
+        ['de-o3', "Donjon d'Ombrecroc : le grand fragment, sur les Ténébreux."],
+        ['de-o4', "Rapporte les quatre à Doan, puis choisis l'orbe (main gauche) ou le bâton (deux mains)."],
+      ] },
+      { id: 'corrompu', from: 28, to: 38, side: 'h', title: "Chasseur corrompu", intro: "Le démon contre les lanceurs " +
+        "de sorts. Sa quête s'ouvre au niveau 30 : garde les trajets pour quand tu passes dans le coin.",
+      steps: [
+        ['de-c1', "Niveau 30 : ton maître démoniste, puis Strahad Farsan, à Cabestan (62,6 / 35,4)."],
+        ['de-c2', "Jorah Annison, à Fossoyeuse (76,0 / 37,6)."],
+        ['de-c3', "Le Tome moisi, sur la côte ouest d'Austrivage, et le Manuscrit en lambeaux, sur les centaures de " +
+          "Mille pointes."],
+        ['de-c4', "3 Bâtonnets de canalisation, sur les gardiens et veilleurs Dragonmaw, aux Paluns."],
+        ['de-c5', "Rapporte le tout à Strahad, puis bats le chasseur corrompu. Tu reçois aussi une Boîte d'âmes."],
+      ] },
+    ],
+    needs: [
+      { dungeon: 48, step: 'de-o2', text: "Pour l'Orbe de Soran'ruk : 3 fragments sur les Acolytes du crépuscule." },
+      { dungeon: 33, step: 'de-o3', text: "Pour l'Orbe de Soran'ruk : le grand fragment est sur les Ténébreux." },
+    ],
+  },
+
   hunter: {
     trainer: 'maître chasseur',
     spells: [

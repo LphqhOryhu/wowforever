@@ -7,13 +7,19 @@ import { cleanChar } from '../public/lib/roster.js';
 import { accessToken, profileUrl, readCharacter } from '../scripts/lib/blizzard.mjs';
 
 const { classes } = JSON.parse(readFileSync(new URL('../public/data/index.json', import.meta.url), 'utf8'));
-const item = (id, slot) => ({ item: { id }, slot: { type: slot, name: slot }, name: `Objet ${id}` });
+const item = (id, slot, inventory = 'FINGER', more = {}) =>
+  ({ item: { id }, slot: { type: slot, name: slot }, name: `Objet ${id}`, inventory_type: { type: inventory }, ...more });
+const stat = (type, value) => ({ type: { type, name: type }, value });
 const REPLIES = {
   '': {
     name: 'Sabot', surname: 'Pröud', level: 33, character_class: { id: 11, name: 'Druid' }, race: { id: 6, name: 'Tauren' },
     faction: { type: 'HORDE' }, last_login_timestamp: 1_797_900_000_000,
   },
-  '/equipment': { equipped_items: [item(3235, 'FINGER_1'), item(12_989, 'MAIN_HAND'), item(45, 'SHIRT'), item(99, 'AMMO')] },
+  '/equipment': { equipped_items: [
+    item(3235, 'FINGER_1', 'FINGER', { stats: [stat('STAMINA', 4), stat('MYSTERE', 9), { ...stat('SPIRIT', 1), is_negated: true }] }),
+    item(12_989, 'MAIN_HAND', 'TWOHWEAPON', { weapon: { dps: { value: 21.456 } }, stats: [stat('AGILITY', 7)] }),
+    item(45, 'SHIRT', 'BODY'), item(99, 'AMMO', 'AMMO'),
+  ] },
   '/professions': {
     primaries: [
       { profession: { name: 'Leatherworking' }, tiers: [{ skill_points: 160, max_skill_points: 225 }] },
@@ -32,7 +38,10 @@ const REPLIES = {
 const server = (replies, seen = []) => async (url, options) => {
   const { pathname, searchParams, host } = new URL(url);
   const part = pathname.replace(/^\/profile\/wow\/character\/[^/]+/, '');
-  seen.push({ host, pathname, namespace: searchParams.get('namespace'), auth: options.headers.Authorization });
+  seen.push({
+    host, pathname, namespace: searchParams.get('namespace'), locale: searchParams.get('locale'),
+    auth: options.headers.Authorization,
+  });
   const body = replies[part];
   return new Response(JSON.stringify(body ?? {}), { status: body ? 200 : 404 });
 };
@@ -45,7 +54,7 @@ test('armurerie : adresse d\'un personnage, sans royaume', () => {
 
 test('armurerie : une fiche de l\'API devient un perso du site', async () => {
   const seen = [];
-  const char = await readCharacter('eu', 'Sabot Pröud', { token: 'jeton', classes, get: server(REPLIES, seen) });
+  const { char, items } = await readCharacter('eu', 'Sabot Pröud', { token: 'jeton', classes, get: server(REPLIES, seen) });
   assert.deepEqual(char, {
     name: 'Sabot Pröud', cls: 'druid', spec: 'Feral Combat', race: 'tauren', side: 'h', level: 33,
     professions: [{ profession: 'Leatherworking', skill: 160 }, { profession: 'Skinning', skill: 170 },
@@ -53,10 +62,15 @@ test('armurerie : une fiche de l\'API devient un perso du site', async () => {
     // Ni la chemise ni les munitions.
     slots: [[3235, 'finger'], [12_989, 'mh']], at: 1_797_900_000_000,
   });
+  // Leurs caractéristiques servent aux objets que le site ne connaît pas ; une statistique inconnue est ignorée.
+  assert.deepEqual(items, {
+    3235: { n: 'Objet 3235', i: 11, s: { 7: 4 } }, 12989: { n: 'Objet 12989', i: 17, s: { 3: 7 }, d: 21.5 },
+  });
   assert.equal(seen.length, 4);
+  assert.deepEqual(seen.map((x) => x.locale), ['fr_FR', 'en_US', 'en_US', 'en_US']);
   assert.ok(seen.every((s) => s.host === 'eu.api.blizzard.com' && s.namespace === 'profile-forever-eu' && s.auth === 'Bearer jeton'));
   // Les métiers et les talents peuvent manquer, pas la fiche.
-  const partial = await readCharacter('eu', 'Sabot Pröud', {
+  const { char: partial } = await readCharacter('eu', 'Sabot Pröud', {
     token: 'x', classes, get: server({ '': REPLIES[''], '/equipment': REPLIES['/equipment'] }),
   });
   assert.deepEqual([partial.professions, partial.spec, partial.slots.length], [[], null, 2]);
@@ -77,7 +91,7 @@ test('armurerie : la clé est échangée contre un jeton, une mauvaise clé est 
 });
 
 test('armurerie : les persos reliés suivent, les autres attendent un clic', async () => {
-  const found = await readCharacter('eu', 'Sabot Pröud', { token: 'x', classes, get: server(REPLIES) });
+  const { char: found } = await readCharacter('eu', 'Sabot Pröud', { token: 'x', classes, get: server(REPLIES) });
   const mine = cleanChar({
     cls: 'druid', spec: 'Restoration', race: 'tauren', level: 32, done: ['h-str1'],
     professions: [{ profession: 'Leatherworking' }, { profession: 'Skinning' }],
