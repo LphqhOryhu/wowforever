@@ -9,6 +9,7 @@ import { levelingView } from './views/leveling.js';
 import { sourcesView } from './views/sources.js';
 import { persosView } from './views/persos.js';
 import { persoView } from './views/perso.js';
+import { loadArmory } from './armory.js';
 import { guildView } from './views/guild.js';
 import { guild, loadGuild, myMember, serverless } from './guild.js';
 import { ticketsForMe } from './lib/guild-rules.js';
@@ -100,7 +101,7 @@ async function route() {
   const [page = '', sub, tab] = pathPart.split('/');
   try {
     const index = await load('index');
-    await loadGuild().catch(() => {});
+    await Promise.all([loadGuild().catch(() => {}), (page === '' || page === 'perso') && loadArmory()]);
     const view = await resolve(page, sub, tab, new URLSearchParams(queryPart));
     if (ticket !== navigation) return;
     app.replaceChildren(...view.filter(Boolean));

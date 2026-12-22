@@ -66,6 +66,8 @@ export async function sourcesView() {
     h('p', {}, 'Zones, quêtes, XP, coordonnées, sorts, métiers et à-côtés relevés à la main, sans reprendre de texte, ' +
       'sur ces guides (décembre 2026) : ',
       LEVELING_GUIDES.map(([name, url], n) => [n > 0 && ', ', h('a', { href: url }, name)]), '.'),
+    h('p', {}, 'Équipement, niveau et métiers des persos suivis : ', h('a', { href: 'https://develop.battle.net/' },
+      'API Battle.net de Blizzard'), '.'),
     h('p', { class: 'muted' },
       'Les noms, textes et icônes du jeu appartiennent à Blizzard Entertainment. Les données marquées « Classic » ' +
       'viennent de WoW Classic et ne sont pas confirmées sur Forever. Les explications de rotation, les titres de ' +

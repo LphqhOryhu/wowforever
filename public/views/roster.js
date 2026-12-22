@@ -1,4 +1,6 @@
 // « Mes persos » : la liste sur l'accueil, l'ajout d'un personnage et l'arrivée par un lien.
+import { armory } from '../armory.js';
+import { adopt, unlinked } from '../lib/armory.js';
 import { parseExport, PROFESSION_FR } from '../lib/character.js';
 import { MAX_SKILL } from '../lib/guild-rules.js';
 import { cleanChar, decodeChar, MAIN_PROFESSIONS, mergeChars, RACES, shareHash, withImport } from '../lib/roster.js';
@@ -69,6 +71,21 @@ async function copy(text, out) {
   }
 }
 
+/** Les persos suivis sur l'armurerie et pas encore dans la liste : un clic les relie, et leur équipement arrive. */
+function armoryOffer(index) {
+  const found = unlinked(state.chars, armory.chars);
+  if (!found.length) return null;
+  const names = found.map((a) => `${a.name} (${CLASS_INFO[a.cls][0]} niveau ${a.level})`).join(', ');
+  return h('div', { class: 'notice' }, h('span', {}, `Sur l'armurerie : ${names}.`),
+    h('button', {
+      class: 'build primary',
+      onclick: () => {
+        setState({ chars: adopt(state.chars, found, index.classes) });
+        dispatchEvent(new HashChangeEvent('hashchange'));
+      },
+    }, `Récupérer ${found.length > 1 ? 'leur' : 'son'} équipement`));
+}
+
 /** La section « Mes persos » de l'accueil. */
 export function rosterSection(index) {
   const out = h('span', { role: 'status' });
@@ -79,6 +96,7 @@ export function rosterSection(index) {
       : 'Sa classe, son niveau et ses métiers suffisent : tu as sa route, son équipement à viser, ses métiers et ses ' +
         'talents.'));
   return h('section', {},
+    armoryOffer(index),
     h('div', { class: 'char-grid' }, state.chars.map((c) => charCard(c, index)), add),
     state.chars.length > 0 && h('p', { class: 'muted' }, 'Tes persos restent dans ce navigateur. ',
       h('button', {
@@ -125,7 +143,7 @@ export function charForm({ index, char, submit, onsave, oncancel, isNew = false 
           && select('Camp', draft.side, [['a', 'Alliance'], ['h', 'Horde']], (value) => (draft.side = value)),
         number('Niveau', draft.level, MAX_LEVEL, (value) => (draft.level = value), { required: true }),
         h('label', {}, 'Nom (facultatif)', h('input', {
-          type: 'text', maxlength: 24, value: draft.name, autocomplete: 'off',
+          type: 'text', maxlength: 32, value: draft.name, autocomplete: 'off',
           oninput: (e) => (draft.name = e.target.value.trim()),
         }))),
       h('div', { class: 'controls' }, jobs.flatMap((job, i) => [
